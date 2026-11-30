@@ -881,32 +881,41 @@ const FLICK_MIN = 24
 
 /** Where a finger dragging the grip by `dy` puts the Peek: upwards, reluctantly. */
 const dragged = (dy: number) => `translateY(${dy > 0 ? dy : dy / 3}px)`
-/** How far from a note's end its bar starts to fill, in pixels of scrolling. */
-const END_REACH = 240
+/** How long a note's end bar stays once shown, before it fades out. */
+const END_SHOWN_MS = 900
 
 /**
- * The bar at a note's end (owner's request): `--end` on the scroller goes from 0 to 1 over
- * the last stretch of scrolling, and is 1 when the note is too short to scroll. A style
- * property, never a render.
+ * The bar at a note's end (owner's request): shown only when the note, already at its end, is
+ * scrolled on (a wheel, or a finger pushing up), as `data-past-end` on the scroller; it fades
+ * in and out in CSS. A data attribute, never a render.
  */
 function useEndBar() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const update = () => {
-      const left = el.scrollHeight - el.clientHeight - el.scrollTop
-      el.style.setProperty('--end', String(Math.min(1, Math.max(0, 1 - left / END_REACH))))
+    let timer = 0
+    const show = () => {
+      if (el.scrollHeight - el.clientHeight - el.scrollTop > 1) return
+      el.dataset.pastEnd = ''
+      clearTimeout(timer)
+      timer = window.setTimeout(() => delete el.dataset.pastEnd, END_SHOWN_MS)
     }
-    update()
-    el.addEventListener('scroll', update, { passive: true })
-    // The text grows and the panel is resized without a scroll.
-    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
-    sizes?.observe(el)
-    if (el.firstElementChild) sizes?.observe(el.firstElementChild)
+    const wheel = (e: WheelEvent) => e.deltaY > 0 && show()
+    let y = 0
+    const touch = (e: TouchEvent) => {
+      const now = e.touches[0]?.clientY ?? y
+      if (e.type === 'touchmove' && now < y) show()
+      y = now
+    }
+    el.addEventListener('wheel', wheel, { passive: true })
+    el.addEventListener('touchstart', touch, { passive: true })
+    el.addEventListener('touchmove', touch, { passive: true })
     return () => {
-      el.removeEventListener('scroll', update)
-      sizes?.disconnect()
+      clearTimeout(timer)
+      el.removeEventListener('wheel', wheel)
+      el.removeEventListener('touchstart', touch)
+      el.removeEventListener('touchmove', touch)
     }
   }, [])
   return ref

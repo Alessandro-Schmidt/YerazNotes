@@ -127,15 +127,19 @@
   margin: 0 auto;
 }
 
-/* The end of the note (owner's request): a bar that fills with the accent as the end comes
-   near (`--end`, 0 to 1, set by useEndBar), and is full where there is nothing to scroll. */
+/* The end of the note (owner's request): a bar that fades in only when the note, already at
+   its end, is scrolled on (data-past-end, set by useEndBar), and fades out after. */
 .end {
   flex: none;
   height: 4px;
   margin: auto 20px 10px;
   border-radius: 2px;
   background: var(--accent);
-  opacity: calc(0.1 + 0.9 * var(--end, 1));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+[data-past-end] > .end {
+  opacity: 1;
 }
 .peek[data-expanded] .column {
   /* About 70 characters at the reading size. */
