@@ -816,3 +816,19 @@ test.describe('other repositories', () => {
     await expect(page.getByRole('heading', { name: 'Baroque' })).toBeVisible()
   })
 })
+
+test('a printed page or PDF has no page colour: the paper stays white, saving ink', async ({
+  page,
+  fake,
+}) => {
+  await fake.repo(REPO).commit({
+    message: 'ink',
+    additions: [{ path: 'ink.md', contents: '# Ink\n\nPrinted on white.\n' }],
+  })
+  await page.goto(`./#/tree/${REPO}/ink.md`)
+  await signInHere(page)
+  await expect(page.locator('.cm-content')).toContainText('Printed on white.')
+  await page.emulateMedia({ media: 'print' })
+  for (const element of ['html', 'body'])
+    await expect(page.locator(element)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})
