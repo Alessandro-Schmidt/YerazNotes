@@ -136,3 +136,51 @@
     height: 44px;
   }
 }
+
+/* A diagram (livePreview.ts): drawn on the left, its source on the right, edited there. */
+.yz-viewer-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.yz-viewer-body .yz-viewer-stage {
+  min-width: 0;
+}
+.yz-viewer-frame.diagram {
+  background: var(--panel);
+}
+.yz-viewer-frame.diagram svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+}
+.yz-viewer-source {
+  flex: none;
+  width: min(40%, 520px);
+  padding: 16px;
+  border: 0;
+  border-left: 1px solid var(--hair);
+  outline: none;
+  resize: none;
+  background: var(--panel);
+  color: var(--text);
+  font: 13px/1.6 var(--font-mono);
+  tab-size: 4;
+}
+.yz-viewer-source[aria-invalid='true'] {
+  /* Half typed: the last drawing stays (imageViewer.ts); a mark says this one isn't drawn. */
+  box-shadow: inset 3px 0 var(--c-amber);
+}
+/* A narrow screen: the drawing above, its source below. */
+@media (max-width: 720px) {
+  .yz-viewer-body {
+    flex-direction: column;
+  }
+  .yz-viewer-source {
+    width: auto;
+    height: 40%;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+}

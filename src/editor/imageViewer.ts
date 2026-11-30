@@ -19,6 +19,11 @@ export interface ViewerOptions {
     open(): Promise<Opened>
     done(opened: Opened, edit: ImageEdit): Promise<void>
   }
+  /** A Mermaid diagram: drawn as its source on the right is edited; Done keeps the source. */
+  diagram?: {
+    source: string
+    done(source: string): void
+  }
 }
 
 const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6]
@@ -53,12 +58,15 @@ export function openViewer(options: ViewerOptions): void {
   top.className = 'yz-viewer-top'
   const tools = document.createElement('div')
   tools.className = 'yz-viewer-tools'
+  const body = document.createElement('div')
+  body.className = 'yz-viewer-body'
   const stage = document.createElement('div')
   stage.className = 'yz-viewer-stage'
   const frame = document.createElement('div')
   frame.className = 'yz-viewer-frame'
   stage.append(frame)
-  root.append(top, tools, stage)
+  body.append(stage)
+  root.append(top, tools, body)
 
   const button = (name: string, label: string, run: () => void, text?: string) => {
     const b = document.createElement('button')
@@ -158,8 +166,9 @@ export function openViewer(options: ViewerOptions): void {
       e.preventDefault()
       e.stopPropagation()
       close()
-    } else if ((e.key === '+' || e.key === '=') && !pad?.drawing) step(1)
-    else if (e.key === '-' && !pad?.drawing) step(-1)
+    } else if (pad?.drawing || e.target instanceof HTMLTextAreaElement) return
+    else if (e.key === '+' || e.key === '=') step(1)
+    else if (e.key === '-') step(-1)
   }
   document.addEventListener('keydown', keys, true)
   // The picture fits what is left of the screen: the window resized, the tools shown or hidden.
@@ -171,11 +180,50 @@ export function openViewer(options: ViewerOptions): void {
     button('fit', 'Fit to screen', () => zoomTo(1)),
     button('in', 'Zoom in', () => step(1)),
   ]
-  const closeButton = button('close', options.edit ? 'Cancel' : 'Close', close)
+  const closeButton = button('close', options.edit || options.diagram ? 'Cancel' : 'Close', close)
   top.append(closeButton, title, ...zoomButtons)
 
   let pad: Pad | null = null
   document.body.append(root)
+
+  if (options.diagram) {
+    openDiagram(options.diagram)
+    return
+  }
+  function openDiagram({ source, done }: NonNullable<ViewerOptions['diagram']>) {
+    // Drawn in the note's diagram colours (global.css .diagram): dark modes invert it.
+    frame.classList.add('diagram')
+    const text = document.createElement('textarea')
+    text.className = 'yz-viewer-source'
+    text.value = source
+    text.spellcheck = false
+    text.setAttribute('aria-label', 'Diagram source')
+    body.append(text)
+    let timer = 0
+    const draw = () =>
+      import('../read/mermaid')
+        .then(({ diagram }) => diagram(text.value))
+        .then(
+          (svg) => {
+            frame.innerHTML = svg
+            const box = frame.querySelector('svg')?.viewBox.baseVal
+            if (box?.width) size = { width: box.width, height: box.height }
+            text.removeAttribute('aria-invalid')
+            layout()
+          },
+          // Half typed: the last drawing stays until the source is a diagram again.
+          () => text.setAttribute('aria-invalid', 'true'),
+        )
+    text.addEventListener('input', () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(() => void draw(), 250)
+    })
+    const save = button('done', 'Done', () => (done(text.value), close()), 'Done')
+    save.className = 'yz-viewer-done'
+    top.append(save)
+    void draw()
+    text.focus()
+  }
 
   if (!options.edit) {
     // Looking only: the picture as the note shows it.
