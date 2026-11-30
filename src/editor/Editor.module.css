@@ -458,6 +458,48 @@
   background: var(--raised);
   box-shadow: 0 16px 40px var(--shadow);
   font-family: var(--font-ui);
+  /* Many items: the menu scrolls; under half the screen, it fits above or below the caret. */
+  max-height: min(360px, 45vh);
+  overflow-y: auto;
+}
+.editor :global(.cm-menu-icon) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+}
+.editor :global(.cm-insert-menu button:focus-visible .cm-menu-icon),
+.editor :global(.cm-insert-menu button:hover .cm-menu-icon) {
+  color: inherit;
+}
+/* A staircase (owner's request): the items step in one after another from the caret's side,
+   down from the top when the menu opens below it, up from the bottom when it opens above. */
+@keyframes cm-step-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes cm-step-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .editor :global(.cm-insert-menu button) {
+    animation: cm-step-down 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation-delay: calc(min(var(--i, 0), 14) * 22ms);
+  }
+  .editor :global(.cm-tooltip-above .cm-insert-menu button) {
+    animation-name: cm-step-up;
+    animation-delay: calc(min(var(--r, 0), 14) * 22ms);
+  }
 }
 .editor :global(.cm-insert-menu button) {
   min-height: 36px;

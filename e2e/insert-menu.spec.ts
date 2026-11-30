@@ -42,7 +42,7 @@ test('the menu follows Settings: order, hidden items, and a block inserted from 
   await expect(form).toHaveCount(0)
   // The handle moves with the arrow keys too.
   await page.getByRole('button', { name: 'Reorder Decisions' }).focus()
-  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp')
+  for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowUp')
   await expect(items.getByRole('listitem').first()).toContainText('Decisions')
 
   await page.clock.install()
@@ -66,4 +66,40 @@ test('the menu follows Settings: order, hidden items, and a block inserted from 
   await expect
     .poll(() => fake.repo(REPO).read('Work/standup.md'))
     .toBe('# Standup\n\nToday.\n## Decisions\n\n- [ ] Ship it')
+})
+
+test('every item has its icon; an equation, a diagram and a video are a pick away', async ({
+  page,
+  fake,
+}) => {
+  await page.clock.install()
+  await page.goto(`./#/tree/${REPO}/Work%2Fstandup.md`)
+  await signInHere(page)
+  const open = async () => {
+    await page.keyboard.down('Control')
+    await page.clock.runFor(1000)
+    await page.keyboard.up('Control')
+    const menu = page.getByRole('menu', { name: 'Insert' })
+    await expect(menu).toBeVisible()
+    return menu
+  }
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+End')
+  const menu = await open()
+  const items = menu.getByRole('menuitem')
+  const count = await items.count()
+  expect(count).toBeGreaterThanOrEqual(21)
+  await expect(menu.locator('.cm-menu-icon')).toHaveCount(count)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/insert-menu.png` })
+
+  await menu.getByRole('menuitem', { name: 'Equation' }).click()
+  await page.keyboard.type('E = mc^2')
+  await page.keyboard.press('ControlOrMeta+End')
+  await (await open()).getByRole('menuitem', { name: 'YouTube video' }).click()
+  // The link's start is selected: what is pasted (or typed) replaces it.
+  await page.keyboard.type('https://youtu.be/dQw4w9WgXcQ')
+  await page.keyboard.press('ControlOrMeta+s')
+  await expect
+    .poll(() => fake.repo(REPO).read('Work/standup.md'))
+    .toBe('# Standup\n\nToday.\n\n$$\nE = mc^2\n$$\n\nhttps://youtu.be/dQw4w9WgXcQ')
 })

@@ -3,10 +3,23 @@
 // editor code, so the Settings page doesn't load CodeMirror.
 
 export type ListKind = 'todo' | 'ordered' | 'bullet'
-export type InsertKind =
-  ListKind | 'mention' | 'table' | 'code' | 'drawing' | 'image' | 'file' | 'leaf' | 'branch'
 
-export const BUILT_IN: readonly { kind: InsertKind; label: string }[] = [
+/** Markdown with the cursor between `before` and `after`. */
+const at = (before: string, after: string) => ({
+  text: before + after,
+  caret: [before.length, before.length] as const,
+})
+/** Markdown ending in `chosen`, selected, so what is pasted replaces it. */
+const pick = (before: string, chosen: string) => ({
+  text: before + chosen,
+  caret: [before.length, before.length + chosen.length] as const,
+})
+/**
+ * The built-in items. One with `text` inserts that Markdown (as a block of the person's own
+ * does), the cursor at `caret` (offsets in `text`, a selection when they differ; its end when
+ * absent).
+ */
+export const BUILT_IN = [
   { kind: 'todo', label: 'To-do list' },
   { kind: 'ordered', label: 'Numbered list' },
   { kind: 'bullet', label: 'Bullet list' },
@@ -18,7 +31,32 @@ export const BUILT_IN: readonly { kind: InsertKind; label: string }[] = [
   { kind: 'file', label: 'Attach a file' },
   { kind: 'leaf', label: 'New note' },
   { kind: 'branch', label: 'New group' },
-]
+  { kind: 'heading1', label: 'Heading 1', text: '# ' },
+  { kind: 'heading2', label: 'Heading 2', text: '## ' },
+  { kind: 'heading3', label: 'Heading 3', text: '### ' },
+  { kind: 'quote', label: 'Quote', text: '> ' },
+  { kind: 'callout', label: 'Callout', text: '\n> [!NOTE]\n> ' },
+  {
+    kind: 'toggle',
+    label: 'Toggle',
+    ...at('\n<details>\n<summary>Details</summary>\n\n', '\n\n</details>'),
+  },
+  // A line between: right under a paragraph, --- would make it a heading.
+  { kind: 'divider', label: 'Divider', text: '\n---\n' },
+  { kind: 'equation', label: 'Equation', ...at('\n$$\n', '\n$$') },
+  {
+    kind: 'diagram',
+    label: 'Mermaid diagram',
+    ...at('\n```mermaid\nflowchart LR\n  A --> B', '\n```'),
+  },
+  { kind: 'youtube', label: 'YouTube video', ...pick('\n', 'https://www.youtube.com/watch?v=') },
+] as const satisfies readonly {
+  kind: string
+  label: string
+  text?: string
+  caret?: readonly [number, number]
+}[]
+export type InsertKind = (typeof BUILT_IN)[number]['kind']
 
 /** A named block of Markdown, inserted as it is written. */
 export interface Block {
@@ -37,8 +75,9 @@ export interface MenuSetup {
 export interface Entry {
   key: string
   label: string
-  /** The block's Markdown; absent for a built-in item. */
+  /** The Markdown it inserts: a block's, or a built-in's that is only text. */
   text?: string
+  caret?: readonly [number, number]
   hidden: boolean
 }
 
@@ -52,7 +91,7 @@ export const blockKey = (id: string) => `block:${id}`
  */
 export function entries(setup: MenuSetup): Entry[] {
   const all = new Map<string, Omit<Entry, 'hidden'>>()
-  for (const b of BUILT_IN) all.set(b.kind, { key: b.kind, label: b.label })
+  for (const b of BUILT_IN) all.set(b.kind, { key: b.kind, ...b })
   for (const b of setup.blocks)
     all.set(blockKey(b.id), { key: blockKey(b.id), label: b.name, text: b.text })
   const keys = [...new Set([...setup.order.filter((k) => all.has(k)), ...all.keys()])]

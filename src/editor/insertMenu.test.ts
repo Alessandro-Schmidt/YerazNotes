@@ -5,9 +5,11 @@ import {
   codeChange,
   createHold,
   HOLD_MS,
+  INSERT_ICONS,
   listChange,
   type ListKind,
 } from './insertMenu'
+import { BUILT_IN } from './menuSetup'
 
 const key = (k: string, repeat = false) => ({ key: k, repeat })
 
@@ -120,5 +122,36 @@ describe("blockChange: a block of the person's own Markdown", () => {
     expect(apply('# T\n<!-- yeraz {} -->\n\nA', 1)[0]).toBe(
       '# T\n<!-- yeraz {} -->\n## Notes\n\n- \n\nA',
     )
+  })
+})
+
+describe('built-in blocks: equations, diagrams, videos and the rest', () => {
+  const insert = (kind: string, doc = '# T\n\nA\n\n', at = 7) => {
+    const item = BUILT_IN.find((b) => b.kind === kind) as {
+      text: string
+      caret?: readonly [number, number]
+    }
+    const state = EditorState.create({ doc, selection: { anchor: at } })
+    const next = state.update(blockChange(state, item.text, item.caret)).state
+    const { from, to } = next.selection.main
+    return [next.doc.toString(), `${next.sliceDoc(0, from)}|${next.sliceDoc(from, to)}`] as const
+  }
+
+  it('puts the cursor where the writing goes, or selects what to replace', () => {
+    expect(insert('equation')[0]).toBe('# T\n\nA\n\n$$\n\n$$\n')
+    expect(insert('equation')[1].endsWith('$$\n|')).toBe(true)
+    expect(insert('diagram')[0]).toContain('```mermaid\nflowchart')
+    expect(insert('youtube')[1]).toMatch(/\n\|https:\/\/www\.youtube\.com\/watch\?v=$/)
+    expect(insert('heading2')[1].endsWith('## |')).toBe(true)
+  })
+
+  it('a divider never turns the paragraph above into a heading', () => {
+    expect(insert('divider', '# T\n\nA', 6)[0]).toBe('# T\n\nA\n\n---\n')
+  })
+
+  it('every item has its own icon', () => {
+    const icons = BUILT_IN.map((b) => INSERT_ICONS[b.kind])
+    expect(icons.every(Boolean)).toBe(true)
+    expect(new Set(icons).size).toBe(icons.length)
   })
 })
