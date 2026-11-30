@@ -9,7 +9,7 @@ import type { EditorView } from '@codemirror/view'
 export function menu<K extends string>(
   view: EditorView,
   name: string,
-  items: readonly { kind: K; label: string; icon?: string }[],
+  items: readonly { kind: K; label: string; icon?: string; outline?: string }[],
   choose: (kind: K) => void,
   dismiss: () => void,
   autofocus = true,
@@ -18,13 +18,22 @@ export function menu<K extends string>(
   dom.className = 'cm-insert-menu'
   dom.setAttribute('role', 'menu')
   dom.setAttribute('aria-label', name)
-  const buttons = items.map(({ kind, label, icon }) => {
+  const buttons = items.map(({ kind, label, icon, outline }, i) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('role', 'menuitem')
     button.dataset.kind = kind
     button.textContent = label
     if (icon !== undefined) button.prepend(logo(icon))
+    // An outline icon: SVG markup of our own (insertMenu.ts), never from a note.
+    if (outline !== undefined)
+      button.insertAdjacentHTML(
+        'afterbegin',
+        `<svg class="cm-menu-icon" viewBox="0 0 24 24" aria-hidden="true">${outline}</svg>`,
+      )
+    // The steps' order, from the caret's side (Editor.module.css).
+    button.style.setProperty('--i', String(i))
+    button.style.setProperty('--r', String(items.length - 1 - i))
     button.addEventListener('mousedown', (e) => e.preventDefault())
     button.addEventListener('click', () => choose(kind))
     dom.append(button)
