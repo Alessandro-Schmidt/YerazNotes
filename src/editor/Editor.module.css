@@ -225,6 +225,7 @@
   cursor: text;
 }
 .editor :global(.cm-diagram.diagram) {
+  position: relative;
   overflow-x: auto;
   text-align: center;
 }
@@ -671,6 +672,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .editor :global(.cm-image:hover .cm-more),
+  .editor :global(.cm-diagram:hover .cm-more),
   .editor :global(.cm-embed:hover .cm-more),
   .editor :global(.cm-table:hover .cm-more) {
     opacity: 1;
@@ -679,6 +681,10 @@
 /* An image's expand button (M6), left of its ⋯: the image on the whole screen. */
 .editor :global(.cm-more.cm-expand) {
   right: 40px;
+}
+/* A diagram has no ⋯: its expand button takes the corner. */
+.editor :global(.cm-diagram .cm-more.cm-expand) {
+  right: 6px;
 }
 .editor :global(.cm-image img) {
   cursor: zoom-in;

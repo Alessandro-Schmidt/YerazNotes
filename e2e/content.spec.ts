@@ -597,7 +597,7 @@ test.describe('what github.com renders', () => {
     await expect(editor.locator('.cm-callout-title')).toHaveText('Warning')
     await expect(editor.locator('.cm-line.cm-callout-warning')).toHaveCount(2)
     await expect(editor.locator('.cm-footnote').first()).toHaveText('1')
-    const diagram = editor.locator('.cm-diagram svg')
+    const diagram = editor.locator('.cm-diagram > svg')
     await expect(diagram).toBeVisible({ timeout: 15_000 })
     await expect(diagram).toContainText('Client')
     // A click on the diagram shows its source, to edit.

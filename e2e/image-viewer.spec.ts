@@ -314,3 +314,44 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('.cm-image[data-src$=".marked.png"]')).toBeVisible()
   })
 })
+
+test.describe('a diagram on the whole screen', () => {
+  test.skip(({ isMobile }) => isMobile, 'The expand button shows on hover')
+
+  test('its source beside it: edited there, drawn as typed; Done writes it to the note', async ({
+    page,
+    fake,
+  }) => {
+    const before = 'flowchart LR\n  A --> B'
+    await fake.repo(REPO).commit({
+      message: 'diagram',
+      additions: [{ path: LEAF, contents: `# Pictures\n\n\`\`\`mermaid\n${before}\n\`\`\`\n` }],
+    })
+    await page.goto(`./#/tree/${REPO}/${LEAF}`)
+    await signInHere(page)
+    const diagram = page.locator('.cm-diagram.diagram')
+    await diagram.hover()
+    await diagram.getByRole('button', { name: 'Expand the diagram' }).click()
+
+    const viewer = page.getByRole('dialog', { name: 'Diagram' })
+    const source = viewer.getByRole('textbox', { name: 'Diagram source' })
+    await expect(source).toHaveValue(before)
+    await expect(viewer.locator('.yz-viewer-frame svg')).toContainText('B')
+    await source.press('ControlOrMeta+End')
+    await source.pressSequentially('\n  B --> Cedar')
+    await expect(viewer.locator('.yz-viewer-frame svg')).toContainText('Cedar')
+    // Typing + in the source writes it; it doesn't zoom.
+    await source.pressSequentially('+')
+    await expect(source).toHaveValue(`${before}\n  B --> Cedar+`)
+    await source.press('Backspace')
+    await viewer.getByRole('button', { name: 'Done' }).click()
+    await expect(viewer).toHaveCount(0)
+    await expect(diagram).toContainText('Cedar')
+
+    await page.keyboard.press('ControlOrMeta+s')
+    const repo = fake.repo(REPO) as unknown as Repo
+    await expect
+      .poll(() => repo.read(LEAF))
+      .toBe(`# Pictures\n\n\`\`\`mermaid\n${before}\n  B --> Cedar\n\`\`\`\n`)
+  })
+})
