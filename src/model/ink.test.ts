@@ -223,6 +223,18 @@ describe('shapes and markup (M6)', () => {
     expect(cleanInk({ strokes: [{ ...rect, points: [1, 1, 1] }] })!.strokes).toEqual([])
   })
 
+  it('keeps a picked colour, drawn as itself, and drops a malformed one', () => {
+    const picked = { ...rect, color: '#12ab9f' } as Stroke
+    const file = inkToSvg(ink(picked))
+    expect(file).toContain('style="fill:#12ab9f"')
+    expect(inkFromSvg(file)!.strokes[0]!.color).toBe('#12ab9f')
+    expect(inkMarkup(ink(picked))).toContain('fill:#12ab9f')
+    for (const color of ['#12AB9F', 'red', '#fff', '#12ab9f;x'])
+      expect(cleanInk({ strokes: [{ ...rect, color }] })!.strokes[0]!.color).toBe(
+        color === '#12AB9F' ? '#12ab9f' : 'ink',
+      )
+  })
+
   it('takes an original only from the Family’s own assets', () => {
     for (const image of ['https://example.com/x.png', '/assets/x.png', 'assets/../x.png'])
       expect(cleanInk({ strokes: [], image })!.image).toBeUndefined()
