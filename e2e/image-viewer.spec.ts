@@ -138,6 +138,8 @@ test.describe('on a computer', () => {
     await viewer.getByRole('button', { name: 'Draw' }).click()
     const tools = page.getByRole('toolbar', { name: 'Drawing tools' })
     await tools.getByRole('button', { name: 'Rectangle' }).click()
+    // Any colour: the browser's picker, a hex value kept as typed.
+    await tools.getByLabel('Colour').fill('#12ab9f')
     await drag(page, [0.2, 0.2], [0.6, 0.7])
     await tools.getByRole('button', { name: 'Highlighter' }).click()
     await drag(page, [0.1, 0.9], [0.9, 0.9])
@@ -158,6 +160,7 @@ test.describe('on a computer', () => {
     const strokes = repo.read(PNG.replace('.png', '.marked.ink.svg'))
     expect(strokes).toContain(`"image":"${PNG}"`)
     expect(strokes).toContain('"tool":"rect"')
+    expect(strokes).toContain('"color":"#12ab9f"')
     expect(strokes).toContain('"tool":"highlighter"')
 
     // Opened again, the marks are there to change: all of them deleted, the note shows the

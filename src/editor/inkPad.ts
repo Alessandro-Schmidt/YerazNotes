@@ -45,9 +45,11 @@ const ERASER = 12
 const MAX_UNDO = 200
 
 /** The pen's settings, the same for every drawing on the page: the last chosen stays. */
-const settings: { tool: Tool; color: InkColor; size: number } = {
+const settings: { tool: Tool; color: InkColor; picked: InkColor; size: number } = {
   tool: 'pen',
   color: 'ink',
+  /** Markup's colour: any, from the picker (a drawing keeps the theme's names). */
+  picked: inkHex('ink', 'light') as InkColor,
   size: INK_SIZES[1],
 }
 /** A pen was used on this page: from then on a finger scrolls (palm rejection). */
@@ -289,7 +291,25 @@ export function mountPad(frame: HTMLElement, options: PadOptions): Pad {
       icon(tool),
     )
   group()
-  for (const color of INK_COLORS) {
+  if (onImage) {
+    // The browser's own picker: any colour, typed as hex or taken from the screen.
+    const picker = Object.assign(document.createElement('input'), {
+      type: 'color',
+      value: settings.picked,
+      title: 'Colour',
+      className: 'cm-ink-picker',
+    })
+    picker.setAttribute('aria-label', 'Colour')
+    picker.addEventListener('input', () => {
+      const color = picker.value.toLowerCase() as InkColor
+      settings.picked = color
+      if (selected.size) changeChosen((s) => ({ ...s, color }))
+      else if (settings.tool === 'eraser' || settings.tool === 'lasso') settings.tool = 'pen'
+      updateBar()
+    })
+    bar.append(picker)
+  }
+  for (const color of onImage ? [] : INK_COLORS) {
     const b = button(
       `color-${color}`,
       COLOUR_NAMES[color],
@@ -396,7 +416,7 @@ export function mountPad(frame: HTMLElement, options: PadOptions): Pad {
       stroke = {
         id: strokeId(),
         tool,
-        color: settings.color,
+        color: onImage ? settings.picked : settings.color,
         size: settings.size,
         pressure: false,
         points: [x, y, 0.5],
@@ -407,7 +427,7 @@ export function mountPad(frame: HTMLElement, options: PadOptions): Pad {
       stroke = {
         id: strokeId(),
         tool,
-        color: settings.color,
+        color: onImage ? settings.picked : settings.color,
         size: settings.size,
         pressure: e.pointerType === 'pen',
         points: [x, y, pressureOf(e)],

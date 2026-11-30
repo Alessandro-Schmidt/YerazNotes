@@ -15,7 +15,9 @@ import getStroke from 'perfect-freehand'
 import themes from '../../design/themes/themes.json'
 
 export const INK_COLORS = ['ink', 'blue', 'green', 'amber', 'violet'] as const
-export type InkColor = (typeof INK_COLORS)[number]
+/** A theme colour's name, or one picked for markup on an image (`#rrggbb`, drawn as is). */
+export type InkColor = (typeof INK_COLORS)[number] | `#${string}`
+export const isPicked = (color: string): color is `#${string}` => /^#[0-9a-f]{6}$/.test(color)
 export const SHAPES = ['rect', 'ellipse', 'arrow'] as const
 export type Shape = (typeof SHAPES)[number]
 export const INK_TOOLS = ['pen', 'highlighter', ...SHAPES] as const
@@ -76,13 +78,15 @@ const num = (x: number) => String(round(x, 1))
 
 /** The theme's value for a colour name, in light or dark mode, from themes.json. */
 export function inkHex(color: InkColor, mode: 'light' | 'dark'): string {
+  if (isPicked(color)) return color
   if (color === 'ink')
     return mode === 'light' ? themes.bases.paper.tokens.text : themes.bases.vanta.tokens.text
   return themes.accents[color][mode]
 }
 
 /** The colour as the app draws it: the theme's text, or a named colour (ui/theme.ts). */
-export const inkVar = (color: InkColor) => (color === 'ink' ? 'var(--text)' : `var(--c-${color})`)
+export const inkVar = (color: InkColor) =>
+  isPicked(color) ? color : color === 'ink' ? 'var(--text)' : `var(--c-${color})`
 
 /** The stroke's drawn width: a highlighter is a broad marker. */
 export const strokeWidth = (stroke: Pick<Stroke, 'tool' | 'size'>) =>
@@ -203,7 +207,11 @@ function cleanStroke(value: unknown): Stroke | null {
   const s = value as Record<string, unknown>
   if (typeof s.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(s.id)) return null
   const tool = (INK_TOOLS as readonly unknown[]).includes(s.tool) ? (s.tool as InkTool) : 'pen'
-  const color = (INK_COLORS as readonly unknown[]).includes(s.color) ? (s.color as InkColor) : 'ink'
+  const asked = typeof s.color === 'string' ? s.color.toLowerCase() : ''
+  const color =
+    (INK_COLORS as readonly string[]).includes(asked) || isPicked(asked)
+      ? (asked as InkColor)
+      : 'ink'
   const size = typeof s.size === 'number' && Number.isFinite(s.size) ? s.size : INK_SIZES[1]
   if (!Array.isArray(s.points) || s.points.length % 3 || s.points.length > MAX_POINTS * 3)
     return null
@@ -305,9 +313,14 @@ export function inkMarkup(ink: Ink, label = 'Drawing'): string {
  */
 export function inkToSvg(ink: Ink, { lightOnly = false } = {}): string {
   const paths = ink.strokes
-    .map(
-      (s) => `<path class="${s.color}${s.tool === 'highlighter' ? ' hl' : ''}" d="${outline(s)}"/>`,
-    )
+    .map((s) => {
+      // A picked colour is the same in both modes: no class, its own fill.
+      const picked = isPicked(s.color)
+      const classes = [picked ? '' : s.color, s.tool === 'highlighter' ? 'hl' : '']
+        .filter(Boolean)
+        .join(' ')
+      return `<path${classes ? ` class="${classes}"` : ''}${picked ? ` style="fill:${s.color}"` : ''} d="${outline(s)}"/>`
+    })
     .join('\n')
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ink.width} ${ink.height}" width="${ink.width}" height="${ink.height}">\n` +
