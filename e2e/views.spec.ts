@@ -112,7 +112,8 @@ test('a leaf’s page hides the views; back on the map, a view keeps the leaf se
     await peek.getByRole('button', { name: 'Open full page' }).click()
     await expect(peek).toHaveAttribute('data-expanded')
     await expect(switcher(page)).toHaveCount(0)
-    await peek.getByRole('button', { name: 'Back to the map' }).click()
+    // In the top bar now: a full page has no head of its own.
+    await page.getByRole('button', { name: 'Back to the map' }).click()
   }
   await switcher(page).getByRole('radio', { name: 'Outline' }).click()
   await expect(shown.outline(page)).toBeInViewport()

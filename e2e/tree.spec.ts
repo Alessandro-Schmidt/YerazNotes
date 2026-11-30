@@ -200,7 +200,8 @@ test('expands the Peek to a full page, comes back, and dismisses it', async ({ p
   const { width, height } = page.viewportSize()!
   if (isPhone(page)) expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width, height })
   else expect((await panel.boundingBox())!.y).toBeGreaterThan(0)
-  await panel.getByRole('button', { name: 'Back to the map' }).click()
+  // On a computer a full page's tools are in the top bar; on a phone, in the page's head.
+  await page.getByRole('button', { name: 'Back to the map' }).click()
   await expect(panel).not.toHaveAttribute('data-expanded')
   await panel.getByRole('button', { name: 'Dismiss' }).click()
   await expect(panel).toHaveCount(0)
