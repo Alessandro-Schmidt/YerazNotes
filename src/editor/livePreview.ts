@@ -336,8 +336,7 @@ class ImageWidget extends WidgetType {
     }
     const expand = moreButton('Image', () => expandImage(view, frame, this.src, this.alt))
     expand.classList.add('cm-expand')
-    expand.innerHTML =
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'
+    expand.innerHTML = EXPAND_ICON
     expand.title = 'Expand'
     expand.setAttribute('aria-label', `Expand ${this.alt || 'the image'}`)
     expand.removeAttribute('aria-haspopup')
@@ -698,6 +697,31 @@ class CalloutWidget extends WidgetType {
   }
 }
 
+/** The icon of an element's expand button: the element on the whole screen. */
+const EXPAND_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'
+
+/** A diagram on the whole screen, its source beside it; Done writes the source back. */
+function expandDiagram(view: EditorView, box: HTMLElement, source: string) {
+  void import('./imageViewer').then(({ openViewer }) =>
+    openViewer({
+      label: 'Diagram',
+      diagram: {
+        source,
+        done(next) {
+          if (next === source || !box.isConnected) return
+          let block = syntaxTree(view.state).resolveInner(view.posAtDOM(box), 1)
+          while (block.name !== 'FencedCode' && block.parent) block = block.parent
+          const code = block.getChild('CodeText')
+          // The note changed under the viewer (another device): it is left as it is.
+          if (!code || view.state.sliceDoc(code.from, code.to) !== source) return
+          view.dispatch({ changes: { from: code.from, to: code.to, insert: next } })
+        },
+      },
+    }),
+  )
+}
+
 /** A Mermaid diagram, drawn the first time one is shown; its source if it can't be. */
 class DiagramWidget extends WidgetType {
   constructor(readonly source: string) {
@@ -716,15 +740,22 @@ class DiagramWidget extends WidgetType {
         (svg) => {
           box.classList.add('diagram')
           box.innerHTML = svg
+          const expand = moreButton('Diagram', () => expandDiagram(view, box, this.source))
+          expand.classList.add('cm-expand')
+          expand.innerHTML = EXPAND_ICON
+          expand.title = 'Expand'
+          expand.setAttribute('aria-label', 'Expand the diagram')
+          expand.removeAttribute('aria-haspopup')
+          box.append(expand)
           view.requestMeasure()
         },
         () => undefined,
       )
     return box
   }
-  /** A click puts the cursor in the source, which then shows. */
-  ignoreEvent() {
-    return false
+  /** A click puts the cursor in the source, which then shows; not one on its expand button. */
+  ignoreEvent(event: Event) {
+    return !!(event.target as Element).closest?.('.cm-expand')
   }
 }
 

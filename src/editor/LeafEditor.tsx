@@ -519,7 +519,7 @@ export function LeafEditor({
       )}
       {meta?.cover !== undefined && !repositioning ? (
         <div key={`cover ${fresh.cover}`} data-arrived={fresh.cover ? '' : undefined}>
-          // The cover's choices open from the cover itself (owner's request), as the icon's do.
+          {/* The cover's choices open from the cover itself (owner's request), as the icon's do. */}
           <Menu
             label="Change cover"
             className={styles.coverButton}

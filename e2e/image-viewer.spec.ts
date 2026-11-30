@@ -128,6 +128,30 @@ test.describe('on a computer', () => {
     expect(repo.read(LEAF)).toContain(`![Realm](/${PNG})`)
   })
 
+  test('the empty lines above and below an image are lines to write on, with the hint', async ({
+    page,
+    fake,
+  }) => {
+    await commitLeaf(fake)
+    await openLeaf(page)
+    await page.locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('End')
+    await expect(page.locator('.cm-line-hint')).toBeVisible()
+    await page.keyboard.type('Below')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Home')
+    await expect(page.locator('.cm-line-hint')).toBeVisible()
+    await page.keyboard.type('Above')
+
+    await page.keyboard.press('ControlOrMeta+s')
+    const repo = fake.repo(REPO) as unknown as Repo
+    await expect
+      .poll(() => repo.read(LEAF))
+      .toBe(`# Pictures\n\nThe realm:\n\nAbove\n![Realm](/${PNG})\nBelow\n`)
+  })
+
   test('marked up: the note shows a copy with the marks, the original kept; erased, it is back', async ({
     page,
     fake,
@@ -138,6 +162,8 @@ test.describe('on a computer', () => {
     await viewer.getByRole('button', { name: 'Draw' }).click()
     const tools = page.getByRole('toolbar', { name: 'Drawing tools' })
     await tools.getByRole('button', { name: 'Rectangle' }).click()
+    // Any colour: the browser's picker, a hex value kept as typed.
+    await tools.getByLabel('Colour').fill('#12ab9f')
     await drag(page, [0.2, 0.2], [0.6, 0.7])
     await tools.getByRole('button', { name: 'Highlighter' }).click()
     await drag(page, [0.1, 0.9], [0.9, 0.9])
@@ -158,6 +184,7 @@ test.describe('on a computer', () => {
     const strokes = repo.read(PNG.replace('.png', '.marked.ink.svg'))
     expect(strokes).toContain(`"image":"${PNG}"`)
     expect(strokes).toContain('"tool":"rect"')
+    expect(strokes).toContain('"color":"#12ab9f"')
     expect(strokes).toContain('"tool":"highlighter"')
 
     // Opened again, the marks are there to change: all of them deleted, the note shows the
@@ -285,5 +312,46 @@ test.describe('on a touch screen', () => {
     await expect(viewer.locator('.cm-ink-svg g path')).toHaveCount(1)
     await viewer.getByRole('button', { name: 'Done' }).click()
     await expect(page.locator('.cm-image[data-src$=".marked.png"]')).toBeVisible()
+  })
+})
+
+test.describe('a diagram on the whole screen', () => {
+  test.skip(({ isMobile }) => isMobile, 'The expand button shows on hover')
+
+  test('its source beside it: edited there, drawn as typed; Done writes it to the note', async ({
+    page,
+    fake,
+  }) => {
+    const before = 'flowchart LR\n  A --> B'
+    await fake.repo(REPO).commit({
+      message: 'diagram',
+      additions: [{ path: LEAF, contents: `# Pictures\n\n\`\`\`mermaid\n${before}\n\`\`\`\n` }],
+    })
+    await page.goto(`./#/tree/${REPO}/${LEAF}`)
+    await signInHere(page)
+    const diagram = page.locator('.cm-diagram.diagram')
+    await diagram.hover()
+    await diagram.getByRole('button', { name: 'Expand the diagram' }).click()
+
+    const viewer = page.getByRole('dialog', { name: 'Diagram' })
+    const source = viewer.getByRole('textbox', { name: 'Diagram source' })
+    await expect(source).toHaveValue(before)
+    await expect(viewer.locator('.yz-viewer-frame svg')).toContainText('B')
+    await source.press('ControlOrMeta+End')
+    await source.pressSequentially('\n  B --> Cedar')
+    await expect(viewer.locator('.yz-viewer-frame svg')).toContainText('Cedar')
+    // Typing + in the source writes it; it doesn't zoom.
+    await source.pressSequentially('+')
+    await expect(source).toHaveValue(`${before}\n  B --> Cedar+`)
+    await source.press('Backspace')
+    await viewer.getByRole('button', { name: 'Done' }).click()
+    await expect(viewer).toHaveCount(0)
+    await expect(diagram).toContainText('Cedar')
+
+    await page.keyboard.press('ControlOrMeta+s')
+    const repo = fake.repo(REPO) as unknown as Repo
+    await expect
+      .poll(() => repo.read(LEAF))
+      .toBe(`# Pictures\n\n\`\`\`mermaid\n${before}\n  B --> Cedar\n\`\`\`\n`)
   })
 })

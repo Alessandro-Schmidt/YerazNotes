@@ -597,7 +597,7 @@ test.describe('what github.com renders', () => {
     await expect(editor.locator('.cm-callout-title')).toHaveText('Warning')
     await expect(editor.locator('.cm-line.cm-callout-warning')).toHaveCount(2)
     await expect(editor.locator('.cm-footnote').first()).toHaveText('1')
-    const diagram = editor.locator('.cm-diagram svg')
+    const diagram = editor.locator('.cm-diagram > svg')
     await expect(diagram).toBeVisible({ timeout: 15_000 })
     await expect(diagram).toContainText('Client')
     // A click on the diagram shows its source, to edit.
@@ -815,4 +815,20 @@ test.describe('other repositories', () => {
     await expect(page).toHaveURL(/#\/tree\/you\/art\/baroque\.md$/)
     await expect(page.getByRole('heading', { name: 'Baroque' })).toBeVisible()
   })
+})
+
+test('a printed page or PDF has no page colour: the paper stays white, saving ink', async ({
+  page,
+  fake,
+}) => {
+  await fake.repo(REPO).commit({
+    message: 'ink',
+    additions: [{ path: 'ink.md', contents: '# Ink\n\nPrinted on white.\n' }],
+  })
+  await page.goto(`./#/tree/${REPO}/ink.md`)
+  await signInHere(page)
+  await expect(page.locator('.cm-content')).toContainText('Printed on white.')
+  await page.emulateMedia({ media: 'print' })
+  for (const element of ['html', 'body'])
+    await expect(page.locator(element)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })

@@ -28,6 +28,31 @@ export function isEmpty(doc: Text): boolean {
   return true
 }
 
+/**
+ * An image alone on its line is drawn as a block (livePreview.ts), so the line's two ends, before
+ * and after it, show as an empty line above and below it: those are new lines to write on.
+ */
+export function besideImage(text: string, offset: number): 'above' | 'below' | null {
+  if (!/^!\[[^\]]*\]\([^)]*\)$/.test(text)) return null
+  return offset === 0 ? 'above' : offset === text.length ? 'below' : null
+}
+
+/** What is typed beside an image goes on a line of its own, never into the image's Markdown. */
+export const typeBesideImage = EditorView.inputHandler.of((view, from, to, text) => {
+  if (from !== to || text.includes('\n')) return false
+  const line = view.state.doc.lineAt(from)
+  const side = besideImage(line.text, from - line.from)
+  if (!side) return false
+  const insert = side === 'above' ? `${text}\n` : `\n${text}`
+  view.dispatch({
+    changes: { from, insert },
+    selection: { anchor: from + (side === 'above' ? text.length : insert.length) },
+    scrollIntoView: true,
+    userEvent: 'input.type',
+  })
+  return true
+})
+
 /** The hint's words: holding Ctrl or ⌘ opens the insert menu; on touch, typing / does. */
 export function hintParts(touch: boolean, mac: boolean): [string, string, string] {
   if (touch) return ['Tap to write, type ', '/', ' to see options']
@@ -71,6 +96,8 @@ const hint = Decoration.widget({ widget: new Hint(), side: 1 })
 
 /** A new line's hint (issue #68): the same arrow and words as an empty text's. */
 const lineHint = Decoration.widget({ widget: new Hint(true), side: 1 })
+/** Above an image: before it, on the line its start shows as. */
+const hintAbove = Decoration.widget({ widget: new Hint(true), side: -1 })
 
 /** Where the new line's hint goes: the empty body line being written on, outside code. */
 function newLine(view: EditorView): DecorationSet {
@@ -78,8 +105,10 @@ function newLine(view: EditorView): DecorationSet {
   const { main } = state.selection
   if (!view.hasFocus || !main.empty || state.selection.ranges.length > 1) return Decoration.none
   const line = state.doc.lineAt(main.head)
-  if (line.text !== '' || line.number < bodyStart(state.doc) || isEmpty(state.doc))
-    return Decoration.none
+  if (line.number < bodyStart(state.doc) || isEmpty(state.doc)) return Decoration.none
+  const side = besideImage(line.text, main.head - line.from)
+  if (side) return Decoration.set((side === 'above' ? hintAbove : lineHint).range(main.head))
+  if (line.text !== '') return Decoration.none
   for (let n = syntaxTree(state).resolveInner(line.from, 1); n.parent; n = n.parent)
     if (n.name === 'FencedCode' || n.name === 'CodeBlock') return Decoration.none
   return Decoration.set(lineHint.range(line.from))

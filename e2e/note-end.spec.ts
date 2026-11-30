@@ -1,6 +1,7 @@
-// The end of a note (owner's request): a bar at its end fills with the accent as the end
-// comes near, and the app itself never scrolls, even under a note too short to scroll.
+// The end of a note (owner's request): a bar at its end fades in only when the note is scrolled
+// on past its end, then fades out; the app itself never scrolls, even under a short note.
 
+import type { Page } from '@playwright/test'
 import { expect, isPhone, signInHere, test } from './fixtures'
 
 const REPO = 'you/notes'
@@ -14,20 +15,20 @@ test.beforeEach(async ({ fake }) => {
   })
 })
 
-const end = (page: import('@playwright/test').Page) =>
-  page
-    .locator('[data-end]')
-    .evaluate((bar) => Number(getComputedStyle(bar.parentElement!).getPropertyValue('--end')))
+const bar = (page: Page) => page.locator('[data-end]')
+const opacity = (page: Page) => bar(page).evaluate((el) => Number(getComputedStyle(el).opacity))
 
-test('a short note shows its end; scrolling over it never moves the app', async ({ page }) => {
+test('a short note: scrolling over it shows its end, and never moves the app', async ({ page }) => {
   await page.goto(`./#/tree/${REPO}/Tree%2Fshort.md`)
   await signInHere(page)
   await expect(page.locator('.cm-content')).toContainText('A line.')
-  await expect.poll(() => end(page)).toBe(1)
+  await expect.poll(() => opacity(page)).toBe(0)
   // A wheel over the note, where there is one (mobile WebKit has no mouse wheel).
   if (!isPhone(page)) {
     await page.locator('.cm-content').hover()
     await page.mouse.wheel(40, 400)
+    await expect.poll(() => opacity(page)).toBe(1)
+    await expect.poll(() => opacity(page), { timeout: 5_000 }).toBe(0)
   }
   const moved = await page.evaluate(() => {
     window.scrollTo(50, 50)
@@ -38,22 +39,20 @@ test('a short note shows its end; scrolling over it never moves the app', async 
   expect(moved).toEqual([0, 0, 0, 0])
 })
 
-test('a long note’s bar fills as its end comes near', async ({ page }) => {
+test('a long note: its end shows only when scrolled on past it', async ({ page }) => {
+  test.skip(isPhone(page), 'A wheel scrolls past the end')
   await page.goto(`./#/tree/${REPO}/Tree%2Flong.md`)
   await signInHere(page)
   await expect(page.locator('.cm-content')).toContainText('Line 0.')
-  await expect.poll(() => end(page)).toBe(0)
-  // Half way through the last stretch. (A phone's sheet grows to the full page as it scrolls.)
-  if (!isPhone(page)) {
-    await page.locator('[data-end]').evaluate((bar) => {
-      const s = bar.parentElement!
-      s.scrollTop = s.scrollHeight - s.clientHeight - 120
-    })
-    await expect.poll(() => end(page)).toBeCloseTo(0.5, 1)
-  }
-  await page.locator('[data-end]').evaluate((bar) => {
-    bar.parentElement!.scrollTop = bar.parentElement!.scrollHeight
-  })
-  await expect.poll(() => end(page)).toBe(1)
-  await expect(page.locator('[data-end]')).toBeInViewport()
+  await page.locator('.cm-content').hover()
+  // Scrolling down to the end shows nothing; only the wheel turned on there does.
+  await bar(page).evaluate((el) => (el.parentElement!.scrollTop = el.parentElement!.scrollHeight))
+  await expect(bar(page)).toBeInViewport()
+  await expect.poll(() => opacity(page)).toBe(0)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => opacity(page)).toBe(1)
+  await expect.poll(() => opacity(page), { timeout: 5_000 }).toBe(0)
+  // Scrolling up, at the end, shows nothing.
+  await page.mouse.wheel(0, -50)
+  await expect.poll(() => opacity(page)).toBe(0)
 })

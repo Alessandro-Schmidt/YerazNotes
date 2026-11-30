@@ -88,6 +88,8 @@ export function AllView({ params }: { params: { owner?: string; name?: string; '
   const panel = phone ? (view === 'rings' ? 'own' : 'float') : PANEL[view]
   const [peekOpen, setPeekOpen] = useState(true)
   const [expanded, setExpanded] = useState(false)
+  /** The top bar's place for a full page's tools (Peek's pageTools), after Refresh. */
+  const [pageTools, setPageTools] = useState<HTMLElement | null>(null)
   const [action, setAction] = useState<{ tree: TreeRef; action: StructureAction } | null>(null)
   const [created, setCreated] = useState<string | null>(null)
   const [found, setFound] = useState<Matches | null>(null)
@@ -247,6 +249,7 @@ export function AllView({ params }: { params: { owner?: string; name?: string; '
         <div className={styles.toggles}>
           <Search repo={target?.ref.repo ?? ''} lit={!!found} onMatches={setFound} />
           <SaveAndRefresh repos={trees.map((t) => t.repo)} />
+          {expanded && !phone && <span ref={setPageTools} className={styles.pageActions} />}
           {target && !expanded && (
             <button
               type="button"
@@ -367,6 +370,7 @@ export function AllView({ params }: { params: { owner?: string; name?: string; '
                     graph={family.graph}
                     id={path ?? ROOT}
                     expanded={expanded}
+                    pageTools={pageTools}
                     docked={panel === 'dock'}
                     created={created === path}
                     pinned={stackShown}
