@@ -64,8 +64,22 @@ test('a note open as a page keeps only what writing needs', async ({ page, isMob
   await expect(page.getByRole('banner').getByRole('button', { name: 'New note' })).toHaveCount(0)
   for (const name of ['Families', 'Refresh', 'Save now', /^Search/])
     await expect(page.getByRole('banner').getByRole('button', { name })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Copy path' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Copy content' })).toBeVisible()
+  // The page's own tools are in the top bar, right after Refresh, and the page has no head: no
+  // second bar, no "Note" over it (owner's request: the whole height for the page).
+  const bar = page.getByRole('banner')
+  const tools = ['Refresh', 'Copy path', 'Copy content', 'Float this note', 'Back to the map']
+  for (const name of [...tools, 'Dismiss'])
+    await expect(bar.getByRole('button', { name })).toBeVisible()
+  const order = await bar
+    .getByRole('button')
+    .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+  expect(order.slice(order.indexOf('Refresh'), order.indexOf('Refresh') + 6)).toEqual([
+    ...tools,
+    'Dismiss',
+  ])
+  const preview = page.getByRole('region', { name: 'Note preview' })
+  await expect(preview.getByRole('button', { name: 'Copy path' })).toHaveCount(0)
+  await expect(preview.getByText('Note', { exact: true })).toHaveCount(0)
   await expect(
     page
       .locator('main')

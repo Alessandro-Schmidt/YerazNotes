@@ -866,3 +866,13 @@
   background: var(--text);
   color: var(--bg);
 }
+
+/* A full page's tools in the top bar (pageTools): copy buttons, float, back, close. */
+.pageActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pageActions .copies {
+  flex: none;
+}

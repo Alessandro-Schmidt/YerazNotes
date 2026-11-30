@@ -57,6 +57,8 @@ export function FamilyView({ params }: { params: { owner: string; name: string; 
   const [explorerOpen, setExplorerOpen] = useState(() => !window.matchMedia(PHONE).matches)
   const [peekOpen, setPeekOpen] = useState(true)
   const [expanded, setExpanded] = useState(false)
+  /** The top bar's place for a full page's tools (Peek's pageTools), after Refresh. */
+  const [pageTools, setPageTools] = useState<HTMLElement | null>(null)
   const [action, setAction] = useState<StructureAction | null>(null)
   /** A leaf just created here: it opens ready to write. */
   const [created, setCreated] = useState<string | null>(null)
@@ -213,6 +215,7 @@ export function FamilyView({ params }: { params: { owner: string; name: string; 
         <div className={styles.toggles}>
           <Search repo={repo} lit={!!found} onMatches={setFound} />
           <SaveAndRefresh repos={[repo]} />
+          {expanded && !phone && <span ref={setPageTools} className={styles.pageActions} />}
           <button
             type="button"
             className={controls.iconButton}
@@ -367,6 +370,7 @@ export function FamilyView({ params }: { params: { owner: string; name: string; 
                     graph={graph}
                     id={selected!}
                     expanded={expanded}
+                    pageTools={pageTools}
                     docked={panel === 'dock'}
                     created={created === selected}
                     pinned={stackShown}

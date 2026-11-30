@@ -220,3 +220,8 @@
     transform: rotate(1turn);
   }
 }
+
+/* A note open as a page: its tools, after Refresh (Peek.tsx pageTools), in place of its head. */
+.pageActions {
+  display: contents;
+}

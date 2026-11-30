@@ -14,6 +14,7 @@ import {
   type RefObject,
   type UIEvent,
 } from 'react'
+import { createPortal } from 'react-dom'
 import type { TreeRef } from '../github/graphql'
 import {
   ancestors,
@@ -65,6 +66,11 @@ export interface PeekProps {
   graph: Graph
   id: string
   expanded: boolean
+  /**
+   * The top bar's place for a full page's tools, after Refresh (owner's request): given, the
+   * page has no head of its own, and its copy buttons, float, back and close go there.
+   */
+  pageTools?: HTMLElement | null
   /** Docked as the last column of a view (Columns) instead of floating over it. */
   docked?: boolean
   /** The leaf was just created: its editor takes the focus, to write below the title. */
@@ -107,6 +113,7 @@ export function Peek({
   onClose,
   onAction,
   onWritten,
+  pageTools,
 }: PeekProps) {
   const [menu, setMenu] = useState(false)
   const menuHost = useRef<HTMLDivElement>(null)
@@ -181,7 +188,7 @@ export function Peek({
   if (ghost) {
     return (
       <GhostPeek
-        {...{ tree, graph, ghost, expanded, href, onSelect, onExpand, onClose }}
+        {...{ tree, graph, ghost, expanded, href, onSelect, onExpand, onClose, pageTools }}
         onWritten={onWritten}
       />
     )
@@ -266,6 +273,7 @@ export function Peek({
       )}
       <PeekHead
         {...{ kind, crumb, away, href, onSelect, expanded, onClose, sheet, kept, onSwap }}
+        {...{ pageTools }}
         copy={node.kind === 'root' ? undefined : `/${id}${node.kind === 'branch' ? '/' : ''}`}
         markdown={
           node.kind === 'root'
@@ -703,6 +711,7 @@ function PeekHead({
   onExpand,
   onClose,
   sheet,
+  pageTools,
 }: {
   kind: string
   /** The places above, each a link to it; or a line of text, linking `away` when given. */
@@ -719,7 +728,7 @@ function PeekHead({
   kept?: boolean | undefined
   onSwap?: (() => void) | undefined
   sheet: RefObject<HTMLElement | null>
-} & Pick<PeekProps, 'href' | 'onSelect' | 'expanded' | 'onExpand' | 'onClose'>) {
+} & Pick<PeekProps, 'href' | 'onSelect' | 'expanded' | 'onExpand' | 'onClose' | 'pageTools'>) {
   // On a touch screen the handle and head are a grip: swipe up to open the full page,
   // down to come back to the map, or, from the sheet, to dismiss it. The Peek follows the
   // finger (upwards reluctantly), and settles back when the swipe is too short and too slow:
@@ -730,6 +739,92 @@ function PeekHead({
     shift(sheet.current, 0)
     play(sheet.current, [{ transform: dragged(dy) }, {}])
   }
+  const tools = (
+    <>
+      {copy ? (
+        // A note's place is copied, not shown (owner's request): its path, and its Markdown.
+        <div className={styles.copies}>
+          <CopyButton
+            tag="Path"
+            label="Copy path"
+            hint={`${copy}\nClick to copy`}
+            get={() => Promise.resolve(copy)}
+          />
+          {markdown && <CopyButton tag="Content" label="Copy content" get={markdown} />}
+        </div>
+      ) : (
+        <nav className={`${controls.mono} ${styles.crumb}`} aria-label="Breadcrumb">
+          {typeof crumb === 'string' ? (
+            away ? (
+              <a href={away} target="_blank" rel="noopener noreferrer">
+                {crumb}
+              </a>
+            ) : (
+              crumb
+            )
+          ) : (
+            crumb.map((n, i) => (
+              <Fragment key={n.id}>
+                {i > 0 && ' / '}
+                <a href={href(n.id)} onClick={openHere(onSelect, n.id)}>
+                  {n.title}
+                </a>
+              </Fragment>
+            ))
+          )}
+        </nav>
+      )}
+      {onSwap && (
+        <button
+          type="button"
+          className={controls.iconButton}
+          aria-label="Pin on the other side"
+          title="Move pinned notes to the other side"
+          onClick={onSwap}
+        >
+          <Icon name="swap" size={16} />
+        </button>
+      )}
+      {onFloat && (
+        <button
+          type="button"
+          className={controls.iconButton}
+          aria-label="Float this note"
+          title="Take it out of Yeraz: it floats above everything, anywhere on the screen"
+          onClick={onFloat}
+        >
+          <Icon name="float" size={16} />
+        </button>
+      )}
+      {onPin && (
+        <button
+          type="button"
+          className={`${controls.iconButton} ${styles.pin}`}
+          aria-label="Keep open"
+          aria-pressed={!!kept}
+          title={kept ? 'Pinned: click to unpin' : 'Keep this open beside the next note you pick'}
+          onClick={onPin}
+        >
+          <Icon name="pin" size={16} />
+        </button>
+      )}
+      <button
+        type="button"
+        className={controls.iconButton}
+        aria-label={expanded ? 'Back to the map' : 'Open full page'}
+        onClick={() => onExpand(!expanded)}
+      >
+        <Icon name={expanded ? 'collapse' : 'expand'} />
+      </button>
+      <button type="button" className={controls.iconButton} aria-label="Dismiss" onClick={onClose}>
+        <Icon name="close" />
+      </button>
+    </>
+  )
+  // A full page on a computer has no head (owner's request): the page gets the whole height,
+  // and its tools sit in the top bar, after Refresh.
+  if (expanded && pageTools)
+    return createPortal(<div className={styles.pageActions}>{tools}</div>, pageTools)
   return (
     <div
       className={styles.grip}
@@ -763,89 +858,7 @@ function PeekHead({
       <span className={styles.handle} aria-hidden="true" />
       <div className={styles.head}>
         <span className={styles.kind}>{kind}</span>
-        {copy ? (
-          // A note's place is copied, not shown (owner's request): its path, and its Markdown.
-          <div className={styles.copies}>
-            <CopyButton
-              tag="Path"
-              label="Copy path"
-              hint={`${copy}\nClick to copy`}
-              get={() => Promise.resolve(copy)}
-            />
-            {markdown && <CopyButton tag="Content" label="Copy content" get={markdown} />}
-          </div>
-        ) : (
-          <nav className={`${controls.mono} ${styles.crumb}`} aria-label="Breadcrumb">
-            {typeof crumb === 'string' ? (
-              away ? (
-                <a href={away} target="_blank" rel="noopener noreferrer">
-                  {crumb}
-                </a>
-              ) : (
-                crumb
-              )
-            ) : (
-              crumb.map((n, i) => (
-                <Fragment key={n.id}>
-                  {i > 0 && ' / '}
-                  <a href={href(n.id)} onClick={openHere(onSelect, n.id)}>
-                    {n.title}
-                  </a>
-                </Fragment>
-              ))
-            )}
-          </nav>
-        )}
-        {onSwap && (
-          <button
-            type="button"
-            className={controls.iconButton}
-            aria-label="Pin on the other side"
-            title="Move pinned notes to the other side"
-            onClick={onSwap}
-          >
-            <Icon name="swap" size={16} />
-          </button>
-        )}
-        {onFloat && (
-          <button
-            type="button"
-            className={controls.iconButton}
-            aria-label="Float this note"
-            title="Take it out of Yeraz: it floats above everything, anywhere on the screen"
-            onClick={onFloat}
-          >
-            <Icon name="float" size={16} />
-          </button>
-        )}
-        {onPin && (
-          <button
-            type="button"
-            className={`${controls.iconButton} ${styles.pin}`}
-            aria-label="Keep open"
-            aria-pressed={!!kept}
-            title={kept ? 'Pinned: click to unpin' : 'Keep this open beside the next note you pick'}
-            onClick={onPin}
-          >
-            <Icon name="pin" size={16} />
-          </button>
-        )}
-        <button
-          type="button"
-          className={controls.iconButton}
-          aria-label={expanded ? 'Back to the map' : 'Open full page'}
-          onClick={() => onExpand(!expanded)}
-        >
-          <Icon name={expanded ? 'collapse' : 'expand'} />
-        </button>
-        <button
-          type="button"
-          className={controls.iconButton}
-          aria-label="Dismiss"
-          onClick={onClose}
-        >
-          <Icon name="close" />
-        </button>
+        {tools}
       </div>
     </div>
   )
@@ -1053,9 +1066,18 @@ function GhostPeek({
   onExpand,
   onClose,
   onWritten,
+  pageTools,
 }: { ghost: Ghost } & Pick<
   PeekProps,
-  'tree' | 'graph' | 'expanded' | 'href' | 'onSelect' | 'onExpand' | 'onClose' | 'onWritten'
+  | 'tree'
+  | 'graph'
+  | 'expanded'
+  | 'href'
+  | 'onSelect'
+  | 'onExpand'
+  | 'onClose'
+  | 'onWritten'
+  | 'pageTools'
 >) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -1089,7 +1111,7 @@ function GhostPeek({
       <PeekHead
         kind="Not written yet"
         crumb={ancestors(graph, ghost.id)}
-        {...{ href, onSelect, expanded, onClose, sheet }}
+        {...{ href, onSelect, expanded, onClose, sheet, pageTools }}
         onExpand={motion.expand}
       />
       <div
