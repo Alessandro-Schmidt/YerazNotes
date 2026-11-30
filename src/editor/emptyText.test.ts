@@ -1,6 +1,6 @@
 import { Text } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { bodyStart, hintParts, isEmpty } from './emptyText'
+import { besideImage, bodyStart, hintParts, isEmpty } from './emptyText'
 
 const doc = (text: string) => Text.of(text.split('\n'))
 const META = '<!-- yeraz {"color":{"heading":"amber"}} -->'
@@ -31,5 +31,16 @@ describe('hintParts: the key to hold is the device’s own', () => {
     expect(hintParts(false, true).join('')).toBe('Click to write, hold ⌘ to see options')
     expect(hintParts(false, false).join('')).toBe('Click to write, hold Ctrl to see options')
     expect(hintParts(true, true).join('')).toBe('Tap to write, type / to see options')
+  })
+})
+
+describe('besideImage: the empty lines an image shows above and below it', () => {
+  const image = '![Realm](/assets/realm.png "width=50%")'
+  it('are its line’s two ends, when the image is alone on it', () => {
+    expect(besideImage(image, 0)).toBe('above')
+    expect(besideImage(image, image.length)).toBe('below')
+    expect(besideImage(image, 3)).toBeNull()
+    expect(besideImage(`Text ${image}`, 0)).toBeNull()
+    expect(besideImage('', 0)).toBeNull()
   })
 })

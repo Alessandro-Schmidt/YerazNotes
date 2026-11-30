@@ -128,6 +128,30 @@ test.describe('on a computer', () => {
     expect(repo.read(LEAF)).toContain(`![Realm](/${PNG})`)
   })
 
+  test('the empty lines above and below an image are lines to write on, with the hint', async ({
+    page,
+    fake,
+  }) => {
+    await commitLeaf(fake)
+    await openLeaf(page)
+    await page.locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('End')
+    await expect(page.locator('.cm-line-hint')).toBeVisible()
+    await page.keyboard.type('Below')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Home')
+    await expect(page.locator('.cm-line-hint')).toBeVisible()
+    await page.keyboard.type('Above')
+
+    await page.keyboard.press('ControlOrMeta+s')
+    const repo = fake.repo(REPO) as unknown as Repo
+    await expect
+      .poll(() => repo.read(LEAF))
+      .toBe(`# Pictures\n\nThe realm:\n\nAbove\n![Realm](/${PNG})\nBelow\n`)
+  })
+
   test('marked up: the note shows a copy with the marks, the original kept; erased, it is back', async ({
     page,
     fake,

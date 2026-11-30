@@ -13,7 +13,7 @@ import { withIcon, withMeta, type LeafMeta } from '../model/parse'
 import { mark, markNow } from '../perf'
 import styles from './Editor.module.css'
 import { assetSource, fileSizes, livePreview, treeFiles } from './livePreview'
-import { emptyHint, newLineHint } from './emptyText'
+import { emptyHint, newLineHint, typeBesideImage } from './emptyText'
 import { formatting } from './format'
 import { blockDrag } from './blockDrag'
 import { insertMenu, type InsertHost } from './insertMenu'
@@ -115,6 +115,7 @@ export default function Editor({
           EditorView.contentAttributes.of({ 'aria-label': 'Note text', spellcheck: 'true' }),
           emptyHint,
           newLineHint,
+          typeBesideImage,
           mentionsFrom ? mentions(mentionsFrom) : [],
           insertMenu((kind, v) => insertRef.current?.(kind, v)),
           pasteLink,
