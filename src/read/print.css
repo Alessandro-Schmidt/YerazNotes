@@ -13,7 +13,8 @@
   }
   html,
   body {
-    background: var(--bg);
+    /* Nothing painted: the paper stays white, and no ink is spent on a page colour. */
+    background: none;
   }
   #print-root {
     display: block;
