@@ -74,13 +74,6 @@
   color: var(--text-body);
 }
 
-.kind {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--tree, var(--accent));
-}
-
 .crumb {
   flex: 1;
   min-width: 0;
