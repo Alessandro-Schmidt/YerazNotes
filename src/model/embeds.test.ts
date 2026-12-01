@@ -31,6 +31,10 @@ describe('embedOf: a paragraph that is only a link becomes an embed', () => {
         '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=oCV37o4_tZTcKZLS" title="YouTube video player" frameborder="0" allowfullscreen></iframe>',
       ),
     ).toEqual(video)
+    // Its privacy-enhanced mode, from the same dialog.
+    expect(
+      embedOf('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe>'),
+    ).toEqual(video)
     expect(embedOf('<iframe src="https://example.com/page"></iframe>')).toBeNull()
   })
 
