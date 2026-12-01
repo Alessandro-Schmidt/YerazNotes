@@ -45,7 +45,7 @@ test('without that window, the note floats over the app and is dragged by its he
   const note = page.getByRole('region', { name: 'Floating note' })
   await expect(note.locator('.cm-content')).toContainText(leaf.title)
   // It says it can't outlive the page, and where a note can.
-  await expect(page.getByText('This note stays inside Yeraz.')).toBeVisible()
+  await expect(page.getByText('This note stays inside Yeraz.')).toBeVisible()
   const before = (await note.boundingBox())!
   await page.mouse.move(before.x + before.width / 2, before.y + 20)
   await page.mouse.down()
