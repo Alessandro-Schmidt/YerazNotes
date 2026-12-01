@@ -10,14 +10,29 @@ import { session } from '../store/session'
 import { Mark } from '../ui/Mark'
 import { treeHref } from '../ui/paths'
 import { CopyButton } from './CopyButton'
-import { closed, putBack, type Floated } from './float'
+import { closed, floatedHere, putBack, type Floated } from './float'
 import styles from './FloatingNote.module.css'
 
 export default function FloatingNote({ note }: { note: Floated }) {
   const win = note.window
   useEffect(() => (win ? mirror(win) : undefined), [win])
   const body = <Note note={note} />
-  return win ? createPortal(body, win.document.body) : <Card>{body}</Card>
+  if (win) return createPortal(body, win.document.body)
+  return note === floatedHere ? <Alone note={note}>{body}</Alone> : <Card>{body}</Card>
+}
+
+/** The desktop app's floating window (float.ts): the note is the whole page. */
+function Alone({ note, children }: { note: Floated; children: React.ReactNode }) {
+  useEffect(() => {
+    const { open, flushAll } = session.getState()
+    void open(note.repo)
+    // Committed as soon as the writer turns to another window: the main one keeps the same
+    // Family's pending edits.
+    const commit = () => void flushAll()
+    window.addEventListener('blur', commit)
+    return () => window.removeEventListener('blur', commit)
+  }, [note.repo])
+  return <div className={styles.alone}>{children}</div>
 }
 
 function Note({ note }: { note: Floated }) {
@@ -93,6 +108,11 @@ function Card({ children }: { children: React.ReactNode }) {
       onPointerCancel={() => (drag.current = null)}
     >
       {children}
+      {/* Safari and Firefox give a page no window above the others (owner's request). */}
+      <p className={styles.hint}>
+        This note stays inside Yeraz. To keep it on screen when Yeraz is minimized, use Chrome, Edge
+        or the Yeraz desktop app.
+      </p>
     </div>
   )
 }

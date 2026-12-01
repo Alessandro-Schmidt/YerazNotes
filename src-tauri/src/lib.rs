@@ -60,7 +60,47 @@ async fn fetch_page(url: String) -> Result<String, String> {
 
 mod folder;
 
-use tauri::Manager;
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+/// A note taken out of Yeraz (src/read/float.ts): a small window of the app's own, at
+/// `#/float?…`, on top of every other window and on every desktop, so it stays when the main
+/// window is minimized. The webview has no always-on-top window of its own (Document
+/// Picture-in-Picture is Chromium's). One at a time: a new one replaces it.
+#[tauri::command]
+async fn float_note(app: tauri::AppHandle, hash: String) -> Result<(), String> {
+    let Some(route) = hash.strip_prefix("#/float?") else {
+        return Err("Not a floating note".into());
+    };
+    let main = app.get_webview_window("main").ok_or("No main window")?;
+    let mut url = main.url().map_err(|e| e.to_string())?;
+    url.set_fragment(Some(&format!("/float?{route}")));
+    if let Some(old) = app.get_webview_window("float") {
+        old.destroy().map_err(|e| e.to_string())?;
+    }
+    WebviewWindowBuilder::new(&app, "float", WebviewUrl::External(url))
+        .title("Yeraz")
+        .inner_size(400.0, 560.0)
+        .min_inner_size(280.0, 200.0)
+        .always_on_top(true)
+        .visible_on_all_workspaces(true)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// The floating note goes back: its window closes, the main one comes forward.
+#[tauri::command]
+async fn put_back(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+    if let Some(float) = app.get_webview_window("float") {
+        float.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -80,6 +120,8 @@ pub fn run() {
             set_token,
             delete_token,
             fetch_page,
+            float_note,
+            put_back,
             folder::pick_folder,
             folder::pick_parent,
             folder::allow_folder,
