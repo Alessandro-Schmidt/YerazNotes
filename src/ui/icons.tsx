@@ -19,6 +19,8 @@ const PATHS = {
   collapse: 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
   swap: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5',
+  undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
   arrowDown: 'M12 5v14M6 13l6 6 6-6',
   pin: 'M9 4h6l-.8 6 2.8 2.5V14H7v-1.5L9.8 10zM12 14v6',
   eyeOff:
