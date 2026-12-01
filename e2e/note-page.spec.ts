@@ -81,10 +81,9 @@ test('a note open as a page keeps only what writing needs', async ({ page, isMob
   const order = await bar
     .getByRole('button')
     .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
-  expect(order.slice(order.indexOf('Refresh'), order.indexOf('Refresh') + tools.length + 1)).toEqual([
-    ...tools,
-    'Dismiss',
-  ])
+  expect(
+    order.slice(order.indexOf('Refresh'), order.indexOf('Refresh') + tools.length + 1),
+  ).toEqual([...tools, 'Dismiss'])
   const preview = page.getByRole('region', { name: 'Note preview' })
   await expect(preview.getByRole('button', { name: 'Copy path' })).toHaveCount(0)
   await expect(preview.getByText('Note', { exact: true })).toHaveCount(0)
