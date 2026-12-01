@@ -854,9 +854,7 @@ function PeekHead({
       }}
     >
       <span className={styles.handle} aria-hidden="true" />
-      <div className={styles.head}>
-        {tools}
-      </div>
+      <div className={styles.head}>{tools}</div>
     </div>
   )
 }
