@@ -31,7 +31,7 @@ export function youtubeSrc(
 }
 
 const YOUTUBE =
-  /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?=$|[?&#])/
+  /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtube-nocookie\.com\/embed\/|youtu\.be\/)([\w-]{11})(?=$|[?&#])/
 
 /** `90`, `90s`, `1m30s`, `1h2m3s` → seconds. */
 function seconds(t: string | null): number {
