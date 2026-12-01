@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { useFloated } from '../read/float'
+import { floatedHere, useFloated } from '../read/float'
 import { Redirect, Route, Router, Switch } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { session, useSession } from '../store/session'
@@ -88,6 +88,13 @@ export function App() {
 
   if (phase === 'starting') return null
   if (phase === 'signed-out') return <TokenScreen />
+  // The desktop app's floating window (float.ts): the note, nothing else.
+  if (floatedHere)
+    return (
+      <Suspense fallback={null}>
+        <FloatingNote note={floatedHere} />
+      </Suspense>
+    )
   return (
     <Router hook={useHashLocation}>
       {floated && (

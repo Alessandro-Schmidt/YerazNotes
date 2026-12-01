@@ -55,7 +55,30 @@
   margin: 0;
 }
 
+/* The desktop app's floating window (float.ts): the note is the page. */
+.alone {
+  position: fixed;
+  inset: 0;
+}
+
 /* Over the app, without a window of its own: a card, moved by its head. */
+.card {
+  display: flex;
+  flex-direction: column;
+}
+.card > .note {
+  flex: 1;
+}
+.hint {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--hair);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .card {
   position: fixed;
   z-index: 20;
