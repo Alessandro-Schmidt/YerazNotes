@@ -88,7 +88,7 @@ test('every item has its icon; an equation, a diagram and a video are a pick awa
   const menu = await open()
   const items = menu.getByRole('menuitem')
   const count = await items.count()
-  expect(count).toBeGreaterThanOrEqual(21)
+  expect(count).toBeGreaterThanOrEqual(20)
   await expect(menu.locator('.cm-menu-icon')).toHaveCount(count)
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/insert-menu.png` })
 

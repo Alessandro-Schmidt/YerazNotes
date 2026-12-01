@@ -195,7 +195,7 @@ export function Explorer({
         <div
           ref={listRef}
           role="tree"
-          aria-label="Groups and notes"
+          aria-label="Notes"
           className={styles.rows}
           onKeyDown={onKeyDown}
         >
@@ -286,14 +286,16 @@ export function Explorer({
         </div>
       </div>
       <div className={styles.foot}>
-        <button
-          type="button"
-          className={controls.ghost}
-          onClick={() => onAction({ kind: 'new-branch', parent })}
-        >
-          <span className={controls.glyph} data-kind="branch" aria-hidden="true" />
-          {parent === ROOT ? 'New project' : 'New group'}
-        </button>
+        {parent === ROOT && (
+          <button
+            type="button"
+            className={controls.ghost}
+            onClick={() => onAction({ kind: 'new-branch', parent })}
+          >
+            <span className={controls.glyph} data-kind="branch" aria-hidden="true" />
+            New project
+          </button>
+        )}
         <button
           type="button"
           className={controls.ghost}

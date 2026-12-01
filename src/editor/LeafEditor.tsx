@@ -25,7 +25,7 @@ import { treeHref } from '../ui/paths'
 import { ROOT } from '../model/tree'
 import { planBranchText, planNewLeaf } from '../sync/structure'
 import { isLocal } from '../sync/overlay'
-import { parentFor, StructureDialog, type StructureAction } from '../ui/StructureDialogs'
+import { StructureDialog, type StructureAction } from '../ui/StructureDialogs'
 import { focusFirst, menuKeys } from '../ui/menuKeys'
 import { attach, attachmentMarkdown } from './attach'
 import type { EditorHandle } from './Editor'
@@ -90,7 +90,8 @@ export function LeafEditor({
         const file = n.kind === 'leaf' || n.kind === 'branch' ? textFile(graph, n.id) : null
         const to = file && url(file)
         if (!to || file === path) return []
-        const kind = n.kind === 'branch' ? (n.parent === ROOT ? 'Project' : 'Group') : undefined
+        // Only a project is named apart: everything under it is a note (owner's request).
+        const kind = n.kind === 'branch' && n.parent === ROOT ? 'Project' : undefined
         const detail = [where, kind].filter(Boolean).join(' · ') || undefined
         return [{ path: to, title: n.title, icon: n.icon, detail }]
       })
@@ -163,17 +164,11 @@ export function LeafEditor({
   const [action, setAction] = useState<StructureAction | null>(null)
   const filePicker = useRef<HTMLInputElement>(null)
   const onInsert: InsertHost = (kind) => {
-    const graph = graphRef.current
     if ((kind === 'image' || kind === 'file') && filePicker.current) {
       filePicker.current.accept = kind === 'image' ? 'image/*' : ''
       filePicker.current.click()
     } else if (kind === 'leaf')
       setAction({ kind: 'new-leaf', parent: branch?.id ?? (node ? path : ROOT) })
-    else if (kind === 'branch' && graph)
-      setAction({
-        kind: 'new-branch',
-        parent: parentFor(graph, branch?.id ?? (node ? path : ROOT)),
-      })
   }
 
   // Files, picked, pasted or dropped: saved in assets/ and linked where the cursor is.

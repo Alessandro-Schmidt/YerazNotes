@@ -25,8 +25,11 @@ async function openTree(page: Page) {
 }
 
 /** Leaves drawn as dots: a leaf at the top of the Family is a Tree's core instead. */
+/** Dots drawn as notes: every note and every folder under a project (there are no groups). */
 const dots = (graph: Graph) =>
-  [...graph.nodes.values()].filter((n) => n.kind === 'leaf' && n.parent !== '').length
+  [...graph.nodes.values()].filter(
+    (n) => (n.kind === 'leaf' || n.kind === 'branch') && n.parent !== '',
+  ).length
 
 const peek = (page: Page) => page.getByRole('region', { name: /preview$/ })
 
@@ -135,15 +138,14 @@ test('hovering a dot names it', async ({ page, graph, isMobile }) => {
   await expect(tip).toBeHidden()
 })
 
-test('draws one dot per leaf and branch, and one core per Tree', async ({ page, graph }) => {
+test('draws one note dot per note, folders included, and one core per Tree', async ({
+  page,
+  graph,
+}) => {
   await openTree(page)
   const trees = graph.nodes.get('')!.children.map((id) => graph.nodes.get(id)!)
-  const topLeaves = trees.filter((n) => n.kind === 'leaf').length
   await expect(page.locator('[data-map] > svg [data-core]')).toHaveCount(trees.length)
-  await expect(page.locator('[data-node][data-kind="leaf"]')).toHaveCount(300 - topLeaves)
-  await expect(page.locator('[data-node][data-kind="branch"]')).toHaveCount(
-    graph.stats.branches - (trees.length - topLeaves),
-  )
+  await expect(page.locator('[data-node]')).toHaveCount(dots(graph))
   // Threads inside each Tree and between Trees.
   await expect(page.locator('[data-thread]')).toHaveCount(graph.stats.threads)
   expect(await page.locator('[data-between]').count()).toBeGreaterThan(0)
@@ -488,7 +490,7 @@ test('the Explorer collapses and comes back', async ({ page }) => {
 test('the Explorer reaches every leaf from the keyboard', async ({ page, graph }) => {
   test.skip(isPhone(page), 'Phones have no keyboard')
   await openTree(page)
-  const tree = page.getByRole('tree', { name: 'Groups and notes' })
+  const tree = page.getByRole('tree', { name: 'Notes' })
   const first = tree.getByRole('treeitem').first()
   await first.focus()
   const firstId = await first.getAttribute('data-row')
@@ -512,7 +514,7 @@ test('second open: exactly one request (a 304) and no content downloads', async 
   graph,
 }) => {
   await openTree(page)
-  await expect(page.locator('[data-node][data-kind="leaf"]')).toHaveCount(dots(graph))
+  await expect(page.locator('[data-node]')).toHaveCount(dots(graph))
   await expect(page.getByRole('status')).toHaveText('Synced to main')
   // The map's order: when each leaf was planted, read once on the first open and kept.
   let seen = -1
@@ -528,18 +530,18 @@ test('second open: exactly one request (a 304) and no content downloads', async 
     .toBe(true)
   fake.resetLog()
   await page.reload()
-  await expect(page.locator('[data-node][data-kind="leaf"]')).toHaveCount(dots(graph))
+  await expect(page.locator('[data-node]')).toHaveCount(dots(graph))
   await expect(page.getByRole('status')).toHaveText('Synced to main')
   expect(fake.log).toEqual([expect.objectContaining({ kind: 'head', status: 304, blobs: 0 })])
 })
 
 test('works offline from the saved copy', async ({ page, fake, graph }) => {
   await openTree(page)
-  await expect(page.locator('[data-node][data-kind="leaf"]')).toHaveCount(dots(graph))
+  await expect(page.locator('[data-node]')).toHaveCount(dots(graph))
   fake.faults.offline = true
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('Offline · showing the saved copy')
-  await expect(page.locator('[data-node][data-kind="leaf"]')).toHaveCount(dots(graph))
+  await expect(page.locator('[data-node]')).toHaveCount(dots(graph))
 })
 
 test('connects a repository by name', async ({ page, fake }) => {

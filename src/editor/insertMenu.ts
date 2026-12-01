@@ -38,8 +38,6 @@ export const INSERT_ICONS: Record<InsertKind, string> = {
     '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   file: '<path d="M20 11l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17a2 2 0 0 1-3-3l7.5-7.5"/>',
   leaf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
-  branch:
-    '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
   heading1: '<path d="M4 5v14M12 5v14M4 12h8M17 10l3-2v11"/>',
   heading2: '<path d="M4 5v14M12 5v14M4 12h8M16 10a2.5 2.5 0 0 1 5 .5c0 1.5-1 2.5-5 8.5h5"/>',
   heading3: '<path d="M4 5v14M12 5v14M4 12h8M16 8.5h5l-3 4a3 3 0 1 1-2.5 4.5"/>',
@@ -166,7 +164,7 @@ const menuState = StateField.define<Open | null>({
 })
 
 /** What the host does for items the editor can't do alone: files, new leaves and branches. */
-export type InsertHost = (kind: 'image' | 'file' | 'leaf' | 'branch', view: EditorView) => void
+export type InsertHost = (kind: 'image' | 'file' | 'leaf', view: EditorView) => void
 
 const insertHost = Facet.define<InsertHost, InsertHost>({
   combine: (values) => values[0] ?? (() => undefined),
@@ -197,8 +195,7 @@ function pick(
   } else if (kind === 'table') insertTable(view)
   else if (kind === 'code') view.dispatch(codeChange(view.state))
   else if (kind === 'drawing') insertDrawing(view)
-  else if (kind === 'image' || kind === 'file' || kind === 'leaf' || kind === 'branch')
-    askHost(view, kind)
+  else if (kind === 'image' || kind === 'file' || kind === 'leaf') askHost(view, kind)
 }
 
 function menuDom(view: EditorView, open: Open) {

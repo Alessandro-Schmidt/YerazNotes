@@ -195,14 +195,13 @@ export function Peek({
   }
   const node = graph.nodes.get(id)!
   // The repository is the Family; a folder at its top is one of its Trees.
+  // A folder under a project is a note like any other (owner's request: no groups).
   const kind =
     node.kind === 'root'
       ? 'Family'
-      : node.kind === 'leaf'
-        ? 'Note'
-        : node.parent === ROOT
-          ? 'Project'
-          : 'Group'
+      : node.kind === 'branch' && node.parent === ROOT
+        ? 'Project'
+        : 'Note'
   const out = [...(graph.out.get(id) ?? []), ...ghostsFrom(graph, id)]
   const into = graph.in.get(id) ?? []
   // The Family lists its Trees; its README.md is its text, shown above them.
@@ -223,13 +222,13 @@ export function Peek({
     node.kind === 'root'
       ? [
           count(treesOf(graph).length, 'tree'),
-          count(graph.stats.leaves, 'leaf', 'leaves'),
-          count(graph.stats.branches, 'branch', 'branches'),
+          // Everything is a note (owner's request): a group is counted with them.
+          count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
           count(graph.stats.threads, 'thread'),
           `${compactWords(graph.stats.words)} words`,
         ]
       : node.kind === 'branch'
-        ? [count(node.children.length, 'item'), `${compactWords(node.total)} words inside`]
+        ? [count(node.children.length, 'note'), `${compactWords(node.total)} words inside`]
         : [
             `${node.words.toLocaleString('en-US')} words`,
             ...(node.children.length
@@ -383,7 +382,7 @@ export function Peek({
                 <h3 className={controls.eyebrow}>
                   {node.kind === 'root'
                     ? 'Trees'
-                    : node.kind === 'leaf'
+                    : kind === 'Note'
                       ? 'Sub-leaves'
                       : `Inside this ${kind.toLowerCase()}`}
                 </h3>
@@ -414,28 +413,17 @@ export function Peek({
                       {h.title}
                     </button>
                   ))}
-                  {/* A group makes its own groups and notes here, each named in its dialog. */}
+                  {/* A note is all there is to make here, named in its dialog. */}
                   {node.kind === 'branch' && (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.kid}
-                        data-new=""
-                        onClick={() => onAction({ kind: 'new-branch', parent: id })}
-                      >
-                        <Icon name="plus" size={14} />
-                        New group
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.kid}
-                        data-new=""
-                        onClick={() => onAction({ kind: 'new-leaf', parent: id })}
-                      >
-                        <Icon name="plus" size={14} />
-                        New note
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      className={styles.kid}
+                      data-new=""
+                      onClick={() => onAction({ kind: 'new-leaf', parent: id })}
+                    >
+                      <Icon name="plus" size={14} />
+                      New note
+                    </button>
                   )}
                 </div>
               </div>
@@ -592,15 +580,6 @@ export function Peek({
                   >
                     {node.kind === 'leaf' ? 'Add sub-notes…' : 'New notes here…'}
                   </button>
-                  {node.kind === 'branch' && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => onAction({ kind: 'new-branch', parent: id })}
-                    >
-                      New group here
-                    </button>
-                  )}
                   {node.kind === 'leaf' && (
                     <button
                       type="button"
@@ -618,15 +597,6 @@ export function Peek({
                       onClick={() => onAction({ kind: 'move', id })}
                     >
                       Move…
-                    </button>
-                  )}
-                  {(node.kind === 'leaf' || node.kind === 'branch') && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => onAction({ kind: 'convert', id })}
-                    >
-                      {node.kind === 'leaf' ? 'Make it a group…' : 'Make it a note…'}
                     </button>
                   )}
                   {/* On the map without what is under it, still listed here (line 2's `collapsed`). */}

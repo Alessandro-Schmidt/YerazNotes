@@ -8,10 +8,8 @@ import { crumbs, type Graph, type Template } from '../model/graph'
 import { ROOT } from '../model/tree'
 import { session, useSession } from '../store/session'
 import {
-  convertReads,
   leavesUnder,
   moveReads,
-  planConvert,
   planDelete,
   planMove,
   planMoveAcross,
@@ -27,11 +25,10 @@ import styles from './Dialog.module.css'
 export type StructureAction =
   /** `many`: several leaves at once, one title per line. */
   | { kind: 'new-leaf'; parent: string; many?: boolean }
+  /** A project: a folder at the top of the Family (there are no groups, owner's request). */
   | { kind: 'new-branch'; parent: string }
   | { kind: 'move'; id: string }
   | { kind: 'delete'; id: string }
-  /** A note becomes a group, a group a note. */
-  | { kind: 'convert'; id: string }
 
 /** Where new leaves and branches go: the selected branch, beside the selected leaf, or the root. */
 export function parentFor(graph: Graph, selected: string | null): string {
@@ -259,11 +256,10 @@ export function StructureDialog({
 
     case 'new-branch': {
       // A folder at the top of the Family is a Tree.
-      const atTop = action.parent === ROOT
       return (
         <Dialog
-          title={atTop ? 'New project' : 'New group'}
-          submit={atTop ? 'Create project' : 'Create group'}
+          title="New project"
+          submit="Create project"
           busy={busy}
           error={error}
           onClose={onClose}
@@ -276,7 +272,7 @@ export function StructureDialog({
           }
         >
           <Field
-            label={atTop ? 'Project name' : 'Group name'}
+            label="Project name"
             hint={`${where(graph, action.parent)}. The folder keeps this name.`}
           >
             <input
@@ -291,7 +287,7 @@ export function StructureDialog({
           </Field>
           <Field
             label="First note"
-            hint={`A ${atTop ? 'project' : 'group'} starts with one note: git stores no empty folders.`}
+            hint="A project starts with one note: git stores no empty folders."
           >
             <input
               className={controls.input}
@@ -367,7 +363,7 @@ export function StructureDialog({
             <input
               type="search"
               className={controls.input}
-              placeholder="A Family, project, group or note"
+              placeholder="A Family, project or note"
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -405,7 +401,7 @@ export function StructureDialog({
       return (
         <Dialog
           title={`Delete ${node.title}`}
-          submit={leaves > 1 ? `Delete ${leaves} notes` : leaves ? 'Delete note' : 'Delete group'}
+          submit={leaves > 1 ? `Delete ${leaves} notes` : 'Delete note'}
           danger
           busy={busy}
           error={error}
@@ -431,41 +427,6 @@ export function StructureDialog({
               nowhere.
             </p>
           )}
-        </Dialog>
-      )
-    }
-
-    case 'convert': {
-      const node = graph.nodes.get(action.id)!
-      const toGroup = node.kind === 'leaf'
-      return (
-        <Dialog
-          title={`Make ${node.title} a ${toGroup ? 'group' : 'note'}`}
-          submit={toGroup ? 'Make it a group' : 'Make it a note'}
-          busy={busy}
-          error={error}
-          onClose={onClose}
-          onSubmit={() =>
-            run(async () => {
-              const s = session.getState()
-              const texts = new Map(
-                await Promise.all(
-                  convertReads(graph, action.id).map(
-                    async (p) => [p, await s.textOf(tree.repo, p)] as const,
-                  ),
-                ),
-              )
-              const { changes, id } = planConvert(graph, (p) => texts.get(p)!, action.id)
-              await s.apply(tree.repo, changes)
-              onDone({ select: id })
-            })
-          }
-        >
-          <p className={styles.text}>
-            {toGroup
-              ? 'Its text becomes the group’s own text, and its sub-notes the notes in the group. Links to it open the group.'
-              : 'Its text, if it has one, becomes the note, and what is in it becomes its sub-notes. Links to it open the note.'}
-          </p>
         </Dialog>
       )
     }

@@ -4,6 +4,7 @@
 import type { Browser, Page } from '@playwright/test'
 import type { FakeGitHub } from '../test/fake-github/fakeGitHub'
 import type { Graph } from '../src/model/graph'
+import { ROOT } from '../src/model/tree'
 import { expect, familyMenu, isPhone, signInHere, test } from './fixtures'
 
 const REPO = 'you/engineering'
@@ -243,7 +244,8 @@ test('a Tree moves under another Tree, everything in it with it, in one commit (
   await dialog.getByRole('radio', { name: graph.nodes.get(into!)!.title, exact: true }).check()
   fake.resetLog()
   await dialog.getByRole('button', { name: 'Move' }).click()
-  await expect(page.getByRole('region', { name: 'Group preview' })).toBeVisible()
+  // Under another project, it is a note (owner's request: no groups).
+  await expect(page.getByRole('region', { name: 'Note preview' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+s')
   await expect.poll(() => mutations(fake).length).toBe(1)
 
@@ -561,19 +563,21 @@ test('@ with a new name writes a note inside a group too, from the group’s own
   )
 })
 
-test('a note becomes a group and back, from its Options', async ({ page, fake, graph }) => {
-  const leaf = plainLeaf(graph)
-  await openEditor(page, leaf.id)
-  const options = page.getByRole('button', { name: 'Options' })
-  await options.click()
-  await page.getByRole('menuitem', { name: 'Make it a group…' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Make it a group' }).click()
-  const readme = `${leaf.id.slice(0, leaf.id.lastIndexOf('/') + 1)}${leaf.title}/README.md`
-  await expect.poll(() => fake.repo(REPO).read(readme)).toContain(leaf.title)
+test('there are only notes: no groups to make, nothing to convert', async ({ page, graph }) => {
+  // A folder under a project, as older Families have: it shows and acts as a note.
+  const folder = [...graph.nodes.values()].find(
+    (n) => n.kind === 'branch' && n.parent && n.parent !== ROOT,
+  )!
+  await openEditor(page, plainLeaf(graph).id)
   await page.getByRole('button', { name: 'Options' }).click()
-  await page.getByRole('menuitem', { name: 'Make it a note…' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Make it a note' }).click()
-  await expect
-    .poll(() => fake.repo(REPO).read(readme.replace('/README.md', '.md')))
-    .toContain(leaf.title)
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('menuitem', { name: 'Move…' })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /group|Make it a/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await page.goto(`./#/tree/${REPO}/${folder.id}`)
+  const panel = page.getByRole('region', { name: 'Note preview' })
+  await expect(panel).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'New note' }).first()).toBeVisible()
+  await expect(page.getByText(/group/i)).toHaveCount(0)
 })
