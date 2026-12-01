@@ -159,9 +159,9 @@ test('once a pen was used a finger draws nothing; undo, redo and the eraser', as
 
   await stroke(page, 'pen', [0.1, 0.6], [0.9, 0.6])
   await expect(strokesShown(page)).toHaveCount(2)
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(strokesShown(page)).toHaveCount(1)
-  await page.getByRole('button', { name: 'Redo' }).click()
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(strokesShown(page)).toHaveCount(2)
 
   // The eraser takes whole strokes it crosses.

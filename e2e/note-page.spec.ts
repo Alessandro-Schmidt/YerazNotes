@@ -67,13 +67,21 @@ test('a note open as a page keeps only what writing needs', async ({ page, isMob
   // The page's own tools are in the top bar, right after Refresh, and the page has no head: no
   // second bar, no "Note" over it (owner's request: the whole height for the page).
   const bar = page.getByRole('banner')
-  const tools = ['Refresh', 'Copy path', 'Copy content', 'Float this note', 'Back to the map']
+  const tools = [
+    'Refresh',
+    'Copy path',
+    'Copy text',
+    'Undo typing',
+    'Redo typing',
+    'Float this note',
+    'Back to the map',
+  ]
   for (const name of [...tools, 'Dismiss'])
     await expect(bar.getByRole('button', { name })).toBeVisible()
   const order = await bar
     .getByRole('button')
     .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
-  expect(order.slice(order.indexOf('Refresh'), order.indexOf('Refresh') + 6)).toEqual([
+  expect(order.slice(order.indexOf('Refresh'), order.indexOf('Refresh') + tools.length + 1)).toEqual([
     ...tools,
     'Dismiss',
   ])

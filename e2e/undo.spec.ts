@@ -17,8 +17,7 @@ test('Undo takes back what was typed, Redo brings it back', async ({ page, fake 
   await page.keyboard.type(' world')
   await expect(text).toContainText('Hello world')
 
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('button', { name: 'Undo typing' }).click()
   await expect(text).not.toContainText('world')
-  await page.getByRole('button', { name: 'Redo' }).click()
-  await expect(text).toContainText('Hello world')
-})
+  await page.getByRole('button', { name: 'Redo typing' }).click()
+  await expect(text).toContainText('Hello world')})

@@ -765,7 +765,7 @@ function PeekHead({
             hint={`${copy}\nClick to copy`}
             get={() => Promise.resolve(copy)}
           />
-          {markdown && <CopyButton tag="Content" label="Copy content" get={markdown} />}
+          {markdown && <CopyButton tag="Text" label="Copy text" get={markdown} />}
         </div>
       ) : (
         <nav className={`${controls.mono} ${styles.crumb}`} aria-label="Breadcrumb">
@@ -797,7 +797,7 @@ function PeekHead({
             key={step}
             type="button"
             className={controls.iconButton}
-            aria-label={step === 'undo' ? 'Undo' : 'Redo'}
+            aria-label={step === 'undo' ? 'Undo typing' : 'Redo typing'}
             title={`${step === 'undo' ? 'Undo' : 'Redo'} (${shortcut[step]})`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void editStep(sheet.current, step)}
