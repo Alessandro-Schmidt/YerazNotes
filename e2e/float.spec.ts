@@ -22,7 +22,7 @@ test('a note floats in a window of its own, with its copies, and goes back to Ye
   const note = float.getByRole('region', { name: 'Floating note' })
   await expect(note.locator('.cm-content')).toContainText(leaf.title)
   // Only the note: its path and content to copy, and the way back.
-  await expect(note.locator('[data-grip]').getByRole('button')).toHaveText(['Path', 'Content', ''])
+  await expect(note.locator('[data-grip]').getByRole('button')).toHaveText(['Path', 'Text', ''])
   await expect(peek(page)).toHaveCount(0)
 
   await note.getByRole('button', { name: 'Put back in Yeraz' }).click()
