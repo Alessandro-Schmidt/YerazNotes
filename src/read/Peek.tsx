@@ -272,7 +272,7 @@ export function Peek({
         />
       )}
       <PeekHead
-        {...{ kind, crumb, away, href, onSelect, expanded, onClose, sheet, kept, onSwap }}
+        {...{ crumb, away, href, onSelect, expanded, onClose, sheet, kept, onSwap }}
         {...{ pageTools }}
         copy={node.kind === 'root' ? undefined : `/${id}${node.kind === 'branch' ? '/' : ''}`}
         markdown={
@@ -710,7 +710,6 @@ async function editStep(panel: HTMLElement | null, step: 'undo' | 'redo') {
 }
 
 function PeekHead({
-  kind,
   crumb,
   away = null,
   copy,
@@ -727,7 +726,6 @@ function PeekHead({
   sheet,
   pageTools,
 }: {
-  kind: string
   /** The places above, each a link to it; or a line of text, linking `away` when given. */
   crumb: string | GraphNode[]
   away?: string | null
@@ -887,10 +885,7 @@ function PeekHead({
       }}
     >
       <span className={styles.handle} aria-hidden="true" />
-      <div className={styles.head}>
-        <span className={styles.kind}>{kind}</span>
-        {tools}
-      </div>
+      <div className={styles.head}>{tools}</div>
     </div>
   )
 }
@@ -1140,7 +1135,6 @@ function GhostPeek({
       aria-label="Note not written yet"
     >
       <PeekHead
-        kind="Not written yet"
         crumb={ancestors(graph, ghost.id)}
         {...{ href, onSelect, expanded, onClose, sheet, pageTools }}
         onExpand={motion.expand}
