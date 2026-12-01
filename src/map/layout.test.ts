@@ -227,7 +227,7 @@ describe('labels', () => {
 
   it('stay horizontal on small Trees where they fit, and follow the radius on large ones', () => {
     const big = layoutTree(graphs[0]![1])
-    expect(big.nodes.some((n) => n.kind === 'leaf' && n.labelRotate !== 0)).toBe(true)
+    expect(big.nodes.some((n) => n.labelRotate !== 0)).toBe(true)
     const small = layoutTree(fixtureGraph(12))
     expect(small.nodes.filter((n) => n.labelRotate === 0).length).toBeGreaterThan(
       small.nodes.length / 2,
@@ -241,10 +241,10 @@ describe('labels', () => {
     expect(layoutTree(fixtureGraph(12)).coreLines).toEqual(['Fixture'])
   })
 
-  it('upper-cases top-level branch names', () => {
-    const layout = layoutTree(graphs[0]![1])
-    const tops = layout.nodes.filter((n) => n.depth === 1 && n.kind === 'branch')
-    expect(tops.every((n) => n.label === n.label.toUpperCase())).toBe(true)
+  it('names every note as written, a folder too (there are no groups)', () => {
+    const graph = graphs[0]![1]
+    const layout = layoutTree(graph)
+    expect(layout.nodes.every((n) => n.label.startsWith(graph.nodes.get(n.id)!.title))).toBe(true)
   })
 })
 
@@ -297,7 +297,7 @@ it('lays out a Tree of one leaf', () => {
 
 describe('nodeAt', () => {
   const layout = layoutTree(fixtureGraph(100))
-  const leaf = layout.nodes.find((n) => n.kind === 'leaf')!
+  const leaf = layout.nodes[0]!
 
   it('finds the node under a point, and the nearest one within reach', () => {
     expect(nodeAt(layout, leaf.x, leaf.y, 0)).toBe(leaf.id)

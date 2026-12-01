@@ -69,12 +69,9 @@ export default function Columns({
   }, [columns.length, selected])
 
   const subtitle = (c: Column) => {
-    const branches = c.items.filter((n) => n.kind === 'branch').length
     if (c.of.kind === 'root') return plural(c.items.length, 'tree')
-    if (c.of.kind === 'leaf') return plural(c.items.length, 'sub-leaf', 'sub-leaves')
-    return branches === c.items.length
-      ? plural(branches, 'branch', 'branches')
-      : plural(c.items.length - branches, 'leaf', 'leaves')
+    // Everything under a project is a note (owner's request: no groups).
+    return plural(c.items.length, 'note')
   }
 
   // On a phone every column but the last is a spine.

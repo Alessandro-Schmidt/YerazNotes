@@ -49,7 +49,7 @@ export function Search({
       <button
         type="button"
         className={styles.box}
-        aria-label="Search notes, groups, projects"
+        aria-label="Search notes and projects"
         onClick={() => setOpen(true)}
       >
         <Icon name="search" size={16} />
@@ -189,7 +189,7 @@ function SearchDialog({
           aria-expanded={results.length > 0}
           aria-controls={listId}
           aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
-          placeholder="Search notes, groups, projects…"
+          placeholder="Search notes and projects…"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)

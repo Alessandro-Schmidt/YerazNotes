@@ -149,7 +149,7 @@ function Welcome({ choose }: { choose(step: Step): void }) {
         </dd>
         <dt>The map</dt>
         <dd>
-          Folders are groups of notes, and a link from one note to another is a thread. The main
+          Each note can hold sub-notes, and a link from one note to another is a thread. The main
           screen draws them all as one map.
         </dd>
         <dt>Writing</dt>

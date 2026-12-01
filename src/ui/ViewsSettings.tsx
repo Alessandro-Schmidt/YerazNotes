@@ -27,9 +27,9 @@ const ORDERS: { id: MapOrder; label: string; note: string }[] = [
   {
     id: 'planted',
     label: 'When planted',
-    note: 'Oldest first: each note where it was written, a group by its first note.',
+    note: 'Oldest first: each note where it was written.',
   },
-  { id: 'name', label: 'By name', note: 'Groups first, then notes, A to Z.' },
+  { id: 'name', label: 'By name', note: 'Notes with sub-notes first, then the others, A to Z.' },
 ]
 
 export function ViewsSettings() {

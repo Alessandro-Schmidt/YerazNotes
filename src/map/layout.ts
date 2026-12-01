@@ -17,7 +17,6 @@ import { ROOT } from '../model/tree'
 
 export interface LaidNode {
   id: string
-  kind: 'branch' | 'leaf'
   depth: number
   angle: number
   x: number
@@ -125,7 +124,6 @@ export function dotRadius(
 // characters, since layout runs without a DOM: within 1 % of Geist as drawn, plus 6 % so
 // the selected label (bold) fits too.
 const LEAF_FONT = 13
-const BRANCH_FONT = 10.5
 const CORE_FONT = 12
 
 export function textWidth(text: string, size: number, tracking = 0): number {
@@ -152,15 +150,14 @@ interface Capsule {
 
 /** The space a node's dot takes, its sub-leaf ring included. */
 const dotCapsule = (n: LaidNode): Capsule => {
-  const r = n.r + (n.kind === 'leaf' && n.hasChildren ? 4 : 0) + 1
+  const r = n.r + (n.hasChildren ? 4 : 0) + 1
   return { x1: n.x, y1: n.y, x2: n.x, y2: n.y, r }
 }
 
 /** The space a node's label takes. */
 function labelCapsule(n: LaidNode): Capsule {
-  const branch = n.depth === 1 && n.kind === 'branch'
-  const size = branch ? BRANCH_FONT : LEAF_FONT
-  const w = textWidth(n.label, size, branch ? 0.14 : 0)
+  const size = LEAF_FONT
+  const w = textWidth(n.label, size)
   const r = size / 2 + 0.75 // a little air between lines
   const length = Math.max(0, w - 2 * r)
   if (n.labelRotate !== 0) {
@@ -260,7 +257,7 @@ export function layoutTree(graph: Graph, options: LayoutOptions = {}): MapLayout
 
   // Half the room a node needs beside it on its ring: its dot, or a line of label text.
   const half = (d: HierarchyPointNode<GraphNode>) =>
-    Math.max(minArc / 2, dotRadius(d.data) + (d.data.kind === 'leaf' && d.children ? 4 : 0) + 2)
+    Math.max(minArc / 2, dotRadius(d.data) + (d.children ? 4 : 0) + 2)
   // Neighbouring nodes without children, a and b. Going out from the ring where their
   // ancestors part, each ring has two nodes (or a node and a label passing through) that
   // must sit far enough apart; inner rings are shorter, so they need more of the angle.
@@ -318,15 +315,10 @@ export function layoutTree(graph: Graph, options: LayoutOptions = {}): MapLayout
   ]
 
   // A collapsed node says how many it holds that aren't drawn.
-  const labelOf = (g: GraphNode, depth: number) =>
-    (g.kind === 'branch' && depth === 1 ? g.title.toUpperCase() : g.title) +
-    (g.folded ? ` +${g.folded}` : '')
-  const offsetOf = (g: GraphNode) =>
-    dotRadius(g) + ((g.children.length && g.kind === 'leaf') || g.folded ? 9 : 6) + 2
-  const widthOf = (d: HierarchyPointNode<GraphNode>) => {
-    const branch = d.depth === 1 && d.data.kind === 'branch'
-    return textWidth(labelOf(d.data, d.depth), branch ? BRANCH_FONT : LEAF_FONT, branch ? 0.14 : 0)
-  }
+  // Everything inside a project is a note, its title as written (owner's request: no groups).
+  const labelOf = (g: GraphNode) => g.title + (g.folded ? ` +${g.folded}` : '')
+  const offsetOf = (g: GraphNode) => dotRadius(g) + (g.children.length || g.folded ? 9 : 6) + 2
+  const widthOf = (d: HierarchyPointNode<GraphNode>) => textWidth(labelOf(d.data), LEAF_FONT)
   // Rings start at the design's radii, the first one clear of the core.
   const rings = [0]
   for (let depth = 1; depth <= maxDepth; depth++)
@@ -347,7 +339,6 @@ export function layoutTree(graph: Graph, options: LayoutOptions = {}): MapLayout
       pos.set(d, [x, y])
       return {
         id: g.id,
-        kind: g.kind === 'branch' ? 'branch' : 'leaf',
         depth: d.depth,
         angle,
         x: round(x),
@@ -357,7 +348,7 @@ export function layoutTree(graph: Graph, options: LayoutOptions = {}): MapLayout
         ...(g.folded && { folded: g.folded }),
         icon: g.icon,
         ...(g.image && { image: g.image }),
-        label: labelOf(g, d.depth),
+        label: labelOf(g),
         labelX: 0,
         labelY: 0,
         anchor: 'middle',

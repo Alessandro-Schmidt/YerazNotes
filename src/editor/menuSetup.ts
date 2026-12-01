@@ -30,7 +30,6 @@ export const BUILT_IN = [
   { kind: 'image', label: 'Image from files' },
   { kind: 'file', label: 'Attach a file' },
   { kind: 'leaf', label: 'New note' },
-  { kind: 'branch', label: 'New group' },
   { kind: 'heading1', label: 'Heading 1', text: '# ' },
   { kind: 'heading2', label: 'Heading 2', text: '## ' },
   { kind: 'heading3', label: 'Heading 3', text: '### ' },
