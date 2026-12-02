@@ -35,9 +35,7 @@ const shown: Record<ViewId, (page: Page) => ReturnType<Page['locator']>> = {
   mind: (p) => p.getByRole('img', { name: /^Mind map of/ }),
   outline: (p) => p.getByRole('list', { name: /outline$/ }),
   columns: (p) => p.getByRole('list', { name: /^Inside / }).first(),
-  treemap: (p) => p.locator('[data-tile]').first(),
   graph: (p) => p.getByRole('img', { name: 'Graph of notes and threads' }),
-  rings: (p) => p.getByRole('img', { name: /^Growth rings of/ }),
   atlas: (p) => p.getByRole('img', { name: /^Atlas of/ }),
 }
 
@@ -66,8 +64,7 @@ for (const view of VIEW_IDS.filter((v) => v !== 'map')) {
     // The selection is the URL's, whatever the view; it is marked where the view draws it.
     await expect(page).toHaveURL(new RegExp(`${leaf.id.replace(/[.]/g, '\\.')}$`))
     const marked = page.locator(`[data-id="${leaf.id}"][data-on], [data-sel][data-id="${leaf.id}"]`)
-    if (['outline', 'treemap', 'graph', 'rings'].includes(view))
-      await expect(marked.first()).toBeAttached()
+    if (['outline', 'graph'].includes(view)) await expect(marked.first()).toBeAttached()
     // Choosing another node selects it: a Tree in the lists, a thread's other end on a canvas.
     const tree = treesOf(graph).find((t) => !leaf.id.startsWith(`${t}/`))!
     const other = ['outline', 'columns'].includes(view) ? tree : graph.out.get(leaf.id)![0]!
@@ -131,18 +128,6 @@ test('Columns opens a column per level down to the selection', async ({ page, gr
   await expect(page.getByRole('region', { name: /preview$/ })).toHaveAttribute('data-docked')
 })
 
-test('Growth rings dates leaves from git and shows the core sample', async ({ page, graph }) => {
-  const leaf = leafOf(graph)
-  await openOn(page, 'rings', leaf.id)
-  await expect(page.getByRole('img', { name: 'Core sample, one band per month' })).toBeVisible()
-  if (!isPhone(page)) {
-    const card = page.getByRole('region', { name: 'Selected note' })
-    await expect(card).toContainText(/Planted \w+ \d{4}/)
-    await card.getByRole('button', { name: 'Open note' }).click()
-    await expect(page.getByRole('region', { name: /preview$/ })).toHaveAttribute('data-expanded')
-  }
-})
-
 test('the map orders leaves by when they were planted; Settings › Views can order them by name', async ({
   page,
   fake,
@@ -195,10 +180,10 @@ test('the map orders leaves by when they were planted; Settings › Views can or
 test('Settings › Views chooses how a Family is shown', async ({ page }) => {
   await page.goto('./#/settings/views')
   await signInHere(page)
-  await page.getByRole('radio', { name: /^Treemap/ }).check()
+  await page.getByRole('radio', { name: /^Atlas/ }).check()
   await page.getByRole('link', { name: 'Done' }).click()
-  await expect(shown.treemap(page)).toBeVisible()
-  await expect(switcher(page).getByRole('radio', { name: 'Treemap' })).toBeChecked()
+  await expect(shown.atlas(page)).toBeVisible()
+  await expect(switcher(page).getByRole('radio', { name: 'Atlas' })).toBeChecked()
 })
 
 test('the Family and link colours are saved in .yeraz.json and colour the map', async ({
@@ -250,7 +235,7 @@ for (const view of VIEW_IDS.filter((v) => v !== 'map')) {
     await openOn(page, view, leafOf(graph).id)
     await expect(shown[view](page)).toBeVisible()
     // The leaf's editor loads on its own; its title is the Peek's heading.
-    const ownPanel = view === 'rings' || (!isPhone(page) && view === 'graph')
+    const ownPanel = !isPhone(page) && view === 'graph'
     if (!ownPanel) await expect(page.locator('.cm-editor').first()).toBeVisible()
     const found = (await new AxeBuilder({ page }).exclude('.cm-editor').analyze()).violations
     expect(found.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([])

@@ -51,8 +51,8 @@ export function FamilyView({ params }: { params: { owner: string; name: string; 
   const tree = useSession((s) => s.trees.find((t) => t.repo.toLowerCase() === key))
   const phone = useMedia(PHONE)
   const view = useView()
-  // Phones use the Peek sheet, except Rings, whose own sheet holds the core sample.
-  const panel = phone ? (view === 'rings' ? 'own' : 'float') : PANEL[view]
+  // Phones use the Peek sheet.
+  const panel = phone ? 'float' : PANEL[view]
 
   const [explorerOpen, setExplorerOpen] = useState(() => !window.matchMedia(PHONE).matches)
   const [peekOpen, setPeekOpen] = useState(true)

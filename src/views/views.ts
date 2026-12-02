@@ -1,17 +1,9 @@
-// The ways to see a Family (design/views/README.md): the radial map and seven others. Which one
+// The ways to see a Family (design/views/README.md): the radial map and five others. Which one
 // shows is a personal preference, saved per device like the theme; every view reads the
 // same graph and shares the selection, so switching keeps the selected leaf.
+// Treemap and Rings were removed (owner's decision); a device that saved one gets the map.
 
-export const VIEW_IDS = [
-  'map',
-  'mind',
-  'outline',
-  'columns',
-  'treemap',
-  'graph',
-  'rings',
-  'atlas',
-] as const
+export const VIEW_IDS = ['map', 'mind', 'outline', 'columns', 'graph', 'atlas'] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 export const VIEWS: Record<ViewId, { label: string; note: string }> = {
@@ -19,25 +11,21 @@ export const VIEWS: Record<ViewId, { label: string; note: string }> = {
   mind: { label: 'Mind map', note: 'Projects either side of the core, notes in rows' },
   outline: { label: 'Outline', note: 'A table of contents with first lines and word counts' },
   columns: { label: 'Columns', note: 'One level per column, the note open beside them' },
-  treemap: { label: 'Treemap', note: 'Each note a tile as large as its words' },
   graph: { label: 'Graph', note: 'Notes as a network of threads, each project a hull' },
-  rings: { label: 'Rings', note: 'One ring per month, each note where it was planted' },
   atlas: { label: 'Atlas', note: 'Each project an island, each note a peak as high as its words' },
 }
 
 /**
  * How a view shows the selection on a wide screen: the floating Peek, the Peek docked as
  * its last column (Columns), or the view's own panel, where the Peek opens only as a full
- * page (`Open note`). Phones use the Peek's sheet, but for Rings (design/views/screens/15).
+ * page (`Open note`). Phones use the Peek's sheet.
  */
 export const PANEL: Record<ViewId, 'float' | 'dock' | 'own'> = {
   map: 'float',
   mind: 'float',
   outline: 'float',
   columns: 'dock',
-  treemap: 'float',
   graph: 'own',
-  rings: 'own',
   atlas: 'float',
 }
 
@@ -48,12 +36,8 @@ export const VIEW_ICONS: Record<ViewId, string> = {
   outline: 'M4.5 6h2M9.5 6h10M7.5 12h2M12.5 12h7M7.5 18h2M12.5 18h7',
   columns:
     'M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V7A2.5 2.5 0 0 1 6 4.5zM9.2 4.5v15M14.8 4.5v15',
-  treemap:
-    'M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V7A2.5 2.5 0 0 1 6 4.5zM11 4.5v15M11 11.5h9.5M3.5 14h7.5',
   graph:
     'M6 5.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 7.3l8-1M7.1 9.2l4.8 7M17.3 7.9l-3.6 8.2',
-  rings:
-    'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 6.6c3.2 0 5.3 2.3 5.3 5.4s-2.4 5.3-5.3 5.3-5.4-2.3-5.4-5.3 2.3-5.4 5.4-5.4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   atlas: 'M2.5 18.5l6-9 3.6 5.2 2.6-3.4 6.8 7.2zM7.2 11.4l1.3 1 1.2-1',
 }
 

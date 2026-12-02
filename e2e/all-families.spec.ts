@@ -160,9 +160,7 @@ const shown: Record<ViewId, (page: Page) => ReturnType<Page['locator']>> = {
   mind: (p) => p.getByRole('img', { name: /^Mind map of/ }),
   outline: (p) => p.getByRole('list', { name: /outline$/ }),
   columns: (p) => p.getByRole('list', { name: /^Inside / }).first(),
-  treemap: (p) => p.locator('[data-tile]').first(),
   graph: (p) => p.getByRole('img', { name: 'Graph of notes and threads' }),
-  rings: (p) => p.getByRole('img', { name: /^Growth rings of/ }),
   atlas: (p) => p.getByRole('img', { name: /^Atlas of/ }),
 }
 

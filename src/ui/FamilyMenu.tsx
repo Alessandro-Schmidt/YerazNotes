@@ -212,7 +212,7 @@ export function FamilyMenu({ current, all }: { current?: string; all?: boolean }
             Appearance
           </Link>
           <Link href="/settings/views" role="menuitem" className={styles.muted}>
-            <ViewIcon view="treemap" />
+            <ViewIcon view="columns" />
             Views
           </Link>
           <Link href="/settings/colours" role="menuitem" className={styles.muted}>
