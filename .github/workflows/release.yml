@@ -55,15 +55,21 @@ jobs:
           args: ${{ matrix.args }}
       # Smoke test (development-plan.md §7.1): the app that was just built starts and is
       # still running 15 s later, so a build that crashes on launch never ships.
+      # Xvfb has no GPU, like the AppImage catalog's test: the window must also draw something,
+      # not one flat colour (WebKitGTK's blank window, AppImage/appimage.github.io#12979).
       - name: Launches (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y xvfb
-          set +e
-          timeout 15 xvfb-run -a src-tauri/target/release/yeraz
-          code=$?
-          set -e
-          test $code -eq 124 || { echo "Yeraz exited with $code"; exit 1; }
+          sudo apt-get install -y xvfb imagemagick
+          xvfb-run -a -s '-screen 0 1280x800x24' sh -c '
+            src-tauri/target/release/yeraz & pid=$!
+            sleep 15
+            kill -0 $pid || { echo "Yeraz exited"; exit 1; }
+            import -window root screen.png
+            kill $pid
+            colours=$(convert screen.png -format %k info:)
+            echo "Colours on screen: $colours"
+            test "$colours" -gt 1 || { echo "Yeraz drew a blank window"; exit 1; }'
       - name: Launches (macOS)
         if: runner.os == 'macOS'
         run: |
