@@ -7,6 +7,7 @@ import './imageViewer.css'
 import { emptyInk, type Ink } from '../model/ink'
 import { andThen, markupHeight, noEdit, type ImageEdit } from '../model/markup'
 import { FLIP_ACROSS, FLIP_DOWN, TURN_LEFT, TURN_RIGHT, type Matrix } from '../model/orient'
+import { copyDiagramButton } from './elements'
 import type { Opened } from './imageEdit'
 import { mountPad, type Pad } from './inkPad'
 
@@ -220,7 +221,9 @@ export function openViewer(options: ViewerOptions): void {
     })
     const save = button('done', 'Done', () => (done(text.value), close()), 'Done')
     save.className = 'yz-viewer-done'
-    top.append(save)
+    const copy = copyDiagramButton(() => text.value, '')
+    copy.dataset.viewer = 'copy'
+    top.append(copy, save)
     void draw()
     text.focus()
   }
