@@ -201,6 +201,50 @@ export function moreButton(name: string, open: (button: HTMLElement) => void): H
   return button
 }
 
+const COPY_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>'
+const CHECK_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
+
+/**
+ * A button that copies a Mermaid diagram as a sharp picture (`source()` read on each click),
+ * to paste into a note or any other app. The clipboard is asked at once, the picture to come:
+ * Safari allows it only while the click is being handled.
+ */
+export function copyDiagramButton(source: () => string, className: string): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = className
+  button.title = 'Copy as image'
+  button.setAttribute('aria-label', 'Copy the diagram as an image')
+  button.innerHTML = COPY_ICON
+  button.addEventListener('mousedown', (e) => e.preventDefault())
+  button.addEventListener('click', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const win = button.ownerDocument.defaultView ?? window
+    const png = import('../read/mermaid').then(({ diagramPng }) => diagramPng(source()))
+    let written: Promise<void>
+    try {
+      written = win.navigator.clipboard.write([new win.ClipboardItem({ 'image/png': png })])
+    } catch (error) {
+      written = Promise.reject(error as Error) // no ClipboardItem: an older browser
+    }
+    written.then(
+      () => {
+        button.innerHTML = CHECK_ICON
+        button.setAttribute('aria-label', 'Copied')
+        setTimeout(() => {
+          button.innerHTML = COPY_ICON
+          button.setAttribute('aria-label', 'Copy the diagram as an image')
+        }, 1500)
+      },
+      (error: unknown) => win.alert(`The diagram couldn’t be copied: ${(error as Error).message}`),
+    )
+  })
+  return button
+}
+
 /** The plain link (not an image, a footnote mark or an alert's marker) at `pos`, if any. */
 export function linkAt(state: EditorState, pos: number, side: -1 | 0 | 1 = 0): SyntaxNode | null {
   for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side); n; n = n.parent) {

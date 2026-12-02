@@ -1,6 +1,20 @@
 import mermaid from 'mermaid'
 import { describe, expect, it } from 'vitest'
-import './mermaid'
+import { pictureScale } from './mermaid'
+
+describe('pictureScale', () => {
+  it('makes a copied diagram 4,000 px on its longest side', () => {
+    expect(pictureScale(400, 200) * 400).toBe(4000)
+    expect(pictureScale(100, 800) * 800).toBe(4000)
+  })
+  it('never shrinks one: at least twice its size', () => {
+    expect(pictureScale(3000, 100)).toBe(2)
+  })
+  it('stays within what a canvas holds (16 million pixels)', () => {
+    const s = pictureScale(3000, 3000)
+    expect(3000 * s * 3000 * s).toBeLessThanOrEqual(16_000_000 + 1)
+  })
+})
 
 // A diagram can carry its own settings (`%%{init: …}%%`, or frontmatter). Its CSS would be
 // drawn into the page, where selectors reach past the diagram and `url()` can send what they

@@ -354,4 +354,52 @@ test.describe('a diagram on the whole screen', () => {
       .poll(() => repo.read(LEAF))
       .toBe(`# Pictures\n\n\`\`\`mermaid\n${before}\n  B --> Cedar\n\`\`\`\n`)
   })
+
+  test('copies as a sharp picture, from the note and from the whole screen', async ({
+    page,
+    context,
+    fake,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Reading the clipboard back needs Chromium')
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await fake.repo(REPO).commit({
+      message: 'diagram',
+      additions: [
+        { path: LEAF, contents: '# Pictures\n\n```mermaid\nflowchart LR\n  A --> B\n```\n' },
+      ],
+    })
+    await page.goto(`./#/tree/${REPO}/${LEAF}`)
+    await signInHere(page)
+    // The picture on the clipboard: its size, and whether it has more than one colour.
+    const pasted = () =>
+      page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read()
+        const bitmap = await createImageBitmap(await item!.getType('image/png'))
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+        const ctx = canvas.getContext('2d')!
+        ctx.drawImage(bitmap, 0, 0)
+        const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+        const drawn = data.some((v, i) => i % 4 < 3 && v < 128)
+        return { width: bitmap.width, height: bitmap.height, drawn }
+      })
+
+    const diagram = page.locator('.cm-diagram.diagram')
+    await diagram.hover()
+    const copy = diagram.getByRole('button', { name: 'Copy the diagram as an image' })
+    await copy.click()
+    await expect(diagram.getByRole('button', { name: 'Copied' })).toBeVisible()
+    const shown = (await diagram.locator('svg').first().boundingBox())!
+    const picture = await pasted()
+    expect(Math.max(picture.width, picture.height)).toBe(4000)
+    expect(picture.width).toBeGreaterThan(shown.width * 2)
+    expect(picture.drawn).toBe(true)
+
+    await page.evaluate(() => navigator.clipboard.writeText(''))
+    await diagram.getByRole('button', { name: 'Expand the diagram' }).click()
+    const viewer = page.getByRole('dialog', { name: 'Diagram' })
+    await viewer.getByRole('button', { name: 'Copy the diagram as an image' }).click()
+    await expect(viewer.getByRole('button', { name: 'Copied' })).toBeVisible()
+    expect((await pasted()).width).toBe(4000)
+  })
 })
