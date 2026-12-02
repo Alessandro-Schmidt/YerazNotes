@@ -21,7 +21,9 @@ jobs:
             args: ''
           - os: macos-latest
             args: '--target universal-apple-darwin'
-          - os: ubuntu-24.04
+          # The oldest Ubuntu LTS still supported: a Linux build runs only where glibc is at
+          # least as new as the one it was built on (the AppImage catalog tests on this one).
+          - os: ubuntu-22.04
             args: ''
     runs-on: ${{ matrix.os }}
     steps:
