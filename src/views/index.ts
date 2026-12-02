@@ -11,9 +11,7 @@ const loaders: Record<Exclude<ViewId, 'map'>, Loader> = {
   mind: () => import('./MindMap'),
   outline: () => import('./Outline'),
   columns: () => import('./Columns'),
-  treemap: () => import('./Treemap'),
   graph: () => import('./Graph'),
-  rings: () => import('./Rings'),
   atlas: () => import('./Atlas'),
 }
 

@@ -15,7 +15,7 @@ const test = base.extend({
         await fake.addRepo(tree.repo, tree.files)
         continue
       }
-      // Engineering is planted over a year, so Growth rings has one ring per month.
+      // Engineering is planted over a year, so the map's planted order has a year to sort.
       const leaves = Object.keys(tree.files).filter((p) => p.endsWith('.md') && p !== 'README.md')
       const rest = Object.fromEntries(
         Object.entries(tree.files).filter(([p]) => !leaves.includes(p)),
