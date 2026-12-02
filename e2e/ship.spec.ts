@@ -115,6 +115,60 @@ test.describe('PDF export', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
     await expect(root).toHaveCount(0)
   })
+
+  test('prints a note with only a title, a cover and an image icon', async ({ page, fake }) => {
+    await fake.repo('you/engineering').commit({
+      message: 'title only',
+      additions: [
+        {
+          path: 'bare.md',
+          contents:
+            '# 🌱 Bare\n<!-- yeraz {"cover":"https://example.com/c.png","icon":"https://example.com/i.png"} -->\n',
+        },
+      ],
+    })
+    await page.goto('./#/tree/you/engineering/bare.md')
+    await signInHere(page)
+    await page.evaluate(() => {
+      ;(window as unknown as { printed: boolean }).printed = false
+      window.print = () => void ((window as unknown as { printed: boolean }).printed = true)
+    })
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByRole('menuitem', { name: 'Export PDF' }).click()
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { printed: boolean }).printed))
+      .toBe(true)
+    await page.emulateMedia({ media: 'print' })
+    const root = page.locator('#print-root')
+    await expect(root.getByRole('heading', { name: /Bare/ })).toBeVisible()
+    await expect(root.locator('img[src="https://example.com/c.png"]')).toHaveCount(1)
+    await expect(root.locator('img[src="https://example.com/i.png"]')).toHaveCount(1)
+  })
+
+  test('says why in an iPhone home-screen app, where print() does nothing', async ({
+    page,
+    fake,
+  }) => {
+    await fake.repo('you/engineering').commit({
+      message: 'home screen',
+      additions: [{ path: 'home.md', contents: '# Home\n\nFrom the home screen.\n' }],
+    })
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'standalone', { get: () => true }),
+    )
+    await page.goto('./#/tree/you/engineering/home.md')
+    await signInHere(page)
+    await expect(page.getByText('From the home screen.')).toBeVisible()
+    let message = ''
+    page.once('dialog', (d) => {
+      message = d.message()
+      void d.dismiss()
+    })
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByRole('menuitem', { name: 'Export PDF' }).click()
+    await expect.poll(() => message).toContain('Open yeraznotes.com in Safari')
+    await expect(page.locator('#print-root')).toHaveCount(0)
+  })
 })
 
 test.describe('PDF export from a tap', () => {

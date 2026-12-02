@@ -19,7 +19,8 @@ concurrency:
 
 jobs:
   desktop:
-    runs-on: ubuntu-24.04
+    # As release.yml's Linux build: the oldest supported LTS, for its glibc.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

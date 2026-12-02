@@ -149,7 +149,7 @@ Renaming a Family changes only `name` in `.yeraz.json`. The edit is committed li
 
 ### 5.5 When leaves were planted
 
-Growth rings (§6.1) asks GraphQL `blame(path:)` on the commit last pulled, 20 files per request, and takes the oldest commit date among each file's lines. The dates are kept on the device (`planted:<owner/name>`); later only leaves not dated yet are asked for, and a leaf not committed yet is planted now. The map reads them too (owner's request): by default it orders each node's children oldest first, a branch by its oldest leaf (`byPlanted`, `model/graph.ts`), or by name (Settings › Views, `localStorage` `yeraz-map-order`). They are asked for once, in the background, the first time a Family is shown on the map, which lays itself out by name until they arrive; a reopen stays one request (§11).
+The map's planted order asks GraphQL `blame(path:)` on the commit last pulled, 20 files per request, and takes the oldest commit date among each file's lines. The dates are kept on the device (`planted:<owner/name>`); later only leaves not dated yet are asked for, and a leaf not committed yet is planted now (owner's request): by default it orders each node's children oldest first, a branch by its oldest leaf (`byPlanted`, `model/graph.ts`), or by name (Settings › Views, `localStorage` `yeraz-map-order`). They are asked for once, in the background, the first time a Family is shown on the map, which lays itself out by name until they arrive; a reopen stays one request (§11).
 
 ### 5.6 A Family in a folder
 
@@ -159,7 +159,7 @@ Issue #64: a Family can be a folder on this device instead of a repository, so n
 - **Same format, same model:** the folder holds exactly what a repository would (§4), with `.yeraz.json` at its root. Picking a folder without one adds it, and a welcome leaf if it has no leaves; anything else in it is left as it is. Its id is `~/<slug>` (`~` is no GitHub account), so routes, keys and the session treat it like any Family.
 - **Read path** (`sync/folder.ts`): one listing of the folder, hidden entries left out. Leaves are read and known by git blob SHA, cached as in §5.1; one read before is known by its size and modification time, so reopening reads only what changed. Images and other files are listed by size and time and read when shown.
 - **Write path:** edits are kept in IndexedDB as in §5.2 and written two seconds after the last keystroke (not two minutes: other devices see the folder, not a commit). Before writing, the folder is listed again: a leaf changed there since the edit started (another device, another app) goes through the same three-way merge as a refused commit. Desktop writes go to a hidden file renamed over the leaf, so a sync client never uploads half a file.
-- **Not available:** a leaf's history (§5.4) needs git, so a folder's Peek has no History; Growth rings date a folder's leaves by their last change on disk.
+- **Not available:** a leaf's history (§5.4) needs git, so a folder's Peek has no History; the map's planted order dates a folder's leaves by their last change on disk.
 
 ## 6. The map
 
@@ -207,14 +207,13 @@ Issue #64: a Family can be a folder on this device instead of a repository, so n
 
 ### 6.1 Other views of a Family
 
-Next to the radial map, a Family can be shown seven other ways (design: `design/views/`): **Mind map, Outline, Columns, Treemap, Graph, Growth rings, Atlas**. Which one is a per-device preference (`localStorage` `yeraz-view`), chosen from the switcher in the top bar (a row of tabs on phones) or Settings › Views.
+Next to the radial map, a Family can be shown five other ways (design: `design/views/`): **Mind map, Outline, Columns, Graph, Atlas**. Treemap and Growth rings were built and later removed (owner's decision); a device that had saved one opens on the map. Which one is a per-device preference (`localStorage` `yeraz-view`), chosen from the switcher in the top bar (a row of tabs on phones) or Settings › Views.
 
 - **Same data, same selection.** Every view reads the Family's graph; the Family's Trees play the part the design gives a Tree's branches. The selection is the URL's, so switching keeps it.
 - **One chunk each** (`views/index.ts`, `React.lazy`): first load is unchanged.
-- **Layouts are pure** (`views/layout/*.ts`, unit-tested, deterministic: seeded noise, no `Math.random`). Drawn views (Mind map, Graph, Rings, Atlas) share `views/Canvas.tsx`: one camera moved by `useZoom`, the geometry memoised and drawn once per layout, and the selection drawn into a layer, never by re-rendering the geometry (the map rule).
-- **Panels:** Mind map, Outline and Treemap use the floating Peek; Columns docks it as its last column; Graph, Rings and Atlas have their own card and open the Peek only as a full page. Phones use the Peek's sheet, except Rings, whose sheet is its core sample.
+- **Layouts are pure** (`views/layout/*.ts`, unit-tested, deterministic: seeded noise, no `Math.random`). Drawn views (Mind map, Graph, Atlas) share `views/Canvas.tsx`: one camera moved by `useZoom`, the geometry memoised and drawn once per layout, and the selection drawn into a layer, never by re-rendering the geometry (the map rule).
+- **Panels:** Mind map, Outline and Atlas use the floating Peek; Columns docks it as its last column; Graph has its own card and opens the Peek only as a full page. Phones use the Peek's sheet.
 - **Graph:** each Tree is laid out on its own (sunflower start, then a small force simulation of our own up to 250 leaves), scaled to 34·√n + 20, placed around the Tree most cross-Tree threads run through, and turned so its threaded leaves face it. Hulls are smoothed convex hulls.
-- **Growth rings** need when each leaf was planted: the oldest commit among its lines, by GraphQL `blame` (§5.5). Ring width = 9 px + the words of the leaves planted that month (the owner chose this over words written per month, which would need every file's size at every commit).
 - **Atlas:** islands are placed by packing (each Tree's leaves packed, then the islands with open sea between, `d3.packSiblings`); each island has its own elevation field on a grid (2 px for a small Family, coarser for a large one), contoured with `d3-contour`. About 0.3 s for 1,000 leaves, once per graph.
 - **The Family's colour** colours its Trees in every view and on the map (`--tree`); its **link colour** the map's threads (`--link`).
 
@@ -370,8 +369,8 @@ src/
   map/      layout.ts (one Tree, d3) · family.ts (a Family's Trees, placed) · families.ts (every Family, merged)
             TreeMap.tsx · useZoom.ts
   views/    views.ts (ids, saved choice) · ViewSwitcher.tsx · index.ts (lazy chunks) · common.ts
-            Canvas.tsx (the drawn views' stage) · MindMap · Outline · Columns · Treemap · Graph · Rings · Atlas
-            layout/ (pure: mindmap, treemap, graph, rings, atlas)
+            Canvas.tsx (the drawn views' stage) · MindMap · Outline · Columns · Graph · Atlas
+            layout/ (pure: mindmap, graph, atlas)
   editor/   Editor.tsx · LeafEditor.tsx · livePreview.ts · metaLine.ts · IconPicker.tsx · EditableCover.tsx
             steady.ts (on touch screens the line being written keeps its place: the text scrolls under it)
             steady.ts (on touch screens the line being written keeps its place: the text scrolls under it)

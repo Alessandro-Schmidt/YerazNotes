@@ -17,9 +17,8 @@ Two Families together: *Engineering* (400 leaves) and *Art History* (90 leaves),
 | | |
 |---|---|
 | ![A leaf open beside the map, edited in place](docs/preview/leaf.webp) **A leaf**, edited where it is shown | ![Columns: the path to a leaf, one column per level](docs/preview/columns.webp) **Columns**, from a Tree down to a leaf |
-| ![Outline: every Tree, branch and leaf as a list, with first lines and word counts](docs/preview/outline.webp) **Outline**, with first lines and word counts | ![Treemap: the area of each tile is the words written](docs/preview/treemap.webp) **Treemap**, sized by words written |
-| ![Graph: leaves and their threads, grouped by Tree](docs/preview/graph.webp) **Graph**, leaves and threads by Tree | ![Mind map: a Family as a tree from its core](docs/preview/mind.webp) **Mind map**, a Family from its core |
-| ![Growth rings: one ring per month since the first leaf](docs/preview/rings.webp) **Growth rings**, one ring per month | ![Atlas: every Tree an island, every leaf a peak](docs/preview/atlas.webp) **Atlas**, Trees as islands, leaves as peaks |
+| ![Outline: every Tree, branch and leaf as a list, with first lines and word counts](docs/preview/outline.webp) **Outline**, with first lines and word counts | ![Graph: leaves and their threads, grouped by Tree](docs/preview/graph.webp) **Graph**, leaves and threads by Tree |
+| ![Mind map: a Family as a tree from its core](docs/preview/mind.webp) **Mind map**, a Family from its core | ![Atlas: every Tree an island, every leaf a peak](docs/preview/atlas.webp) **Atlas**, Trees as islands, leaves as peaks |
 
 ## Use it
 
@@ -80,7 +79,7 @@ npx skills add Alessandro-Schmidt/YerazNotes --skill yeraz-import
 
 ### Every Family together
 
-With more than one Family (repositories or folders), Yeraz opens on all of them on one map, each in its own ring, and every view (Mind map, Outline, Columns, Treemap, Graph, Growth rings, Atlas) shows them all too. Click any leaf to read and edit it there. *All projects* in the Family menu brings that map back; to open on the last Family instead, choose *The last Family* in Settings › Views.
+With more than one Family (repositories or folders), Yeraz opens on all of them on one map, each in its own ring, and every view (Mind map, Outline, Columns, Graph, Atlas) shows them all too. Click any leaf to read and edit it there. *All projects* in the Family menu brings that map back; to open on the last Family instead, choose *The last Family* in Settings › Views.
 
 ### Make a repository a Family
 

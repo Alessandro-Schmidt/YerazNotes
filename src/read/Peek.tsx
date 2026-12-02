@@ -21,6 +21,7 @@ import {
   compactWords,
   crumbs,
   ghostsFrom,
+  iconImage,
   textFile,
   threadEnd,
   type Ghost,
@@ -48,7 +49,7 @@ import { SyncStatus } from '../ui/SyncStatus'
 import { focusFirst, menuKeys } from '../ui/menuKeys'
 import { templateHref, treeHref } from '../ui/paths'
 import styles from './Peek.module.css'
-import { coverAspect, coverPosition } from './cover'
+import { coverAspect, coverPosition, iconFocus, iconShape } from './cover'
 import { downloadAsset } from './files'
 import { CopyButton } from './CopyButton'
 import { floatNote } from './float'
@@ -218,24 +219,14 @@ export function Peek({
       : ancestors(graph, id)
   const away =
     node.kind === 'root' && tree.folder === undefined ? `https://github.com/${tree.repo}` : null
-  const chips =
-    node.kind === 'root'
-      ? [
-          count(treesOf(graph).length, 'tree'),
-          // Everything is a note (owner's request): a group is counted with them.
-          count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
-          count(graph.stats.threads, 'thread'),
-          `${compactWords(graph.stats.words)} words`,
-        ]
-      : node.kind === 'branch'
-        ? [count(node.children.length, 'note'), `${compactWords(node.total)} words inside`]
-        : [
-            `${node.words.toLocaleString('en-US')} words`,
-            ...(node.children.length
-              ? [count(node.children.length, 'sub-leaf', 'sub-leaves')]
-              : []),
-            count(out.length + into.length, 'thread'),
-          ]
+  // The Family's totals; a note shows none (owner's request).
+  const chips = [
+    count(treesOf(graph).length, 'tree'),
+    // Everything is a note (owner's request): a group is counted with them.
+    count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
+    count(graph.stats.threads, 'thread'),
+    `${compactWords(graph.stats.words)} words`,
+  ]
 
   const { named, where } = threadNames(graph)
   const chipRow = (
@@ -467,8 +458,6 @@ export function Peek({
             <Icon name="arrowRight" />
           </button>
         )}
-        {/* A note's words and threads sit in its foot (owner's request). */}
-        {(node.kind === 'leaf' || node.kind === 'branch') && chipRow}
         <div className={styles.actions}>
           {(node.kind === 'leaf' || node.kind === 'branch') && (
             <>
@@ -1328,6 +1317,13 @@ async function printable(
   const article = document.createElement('article')
   article.className = styles.article ?? ''
   article.dataset.leaf = ''
+  const picture = (src: string) => {
+    const img = document.createElement('img')
+    const own = ownPath(src)
+    if (own !== null) img.dataset.asset = own
+    else if (/^https:\/\//.test(src)) img.src = src
+    return img
+  }
   const title = document.createElement('h2')
   title.className = styles.title ?? ''
   title.textContent = `${node.icon ? `${node.icon} ` : ''}${node.title}`
@@ -1336,13 +1332,22 @@ async function printable(
   body.innerHTML = html
   article.append(title, body)
 
+  // An image icon (line 2's `icon`), in its shape, above the title.
+  const icon = iconImage(node.meta)
+  if (icon) {
+    const img = picture(icon)
+    const { radius, aspect } = iconShape(node.meta)
+    const [x, y] = iconFocus(node.meta)
+    const side = node.meta?.iconPosition
+    const align = side === 'center' ? 'center' : side === 'right' ? 'flex-end' : 'flex-start'
+    img.alt = ''
+    img.style.cssText = `align-self:${align};height:4.5rem;aspect-ratio:${aspect};border-radius:${radius};object-fit:cover;object-position:${x}% ${y}%`
+    title.before(img)
+  }
   const cover = typeof node.meta?.cover === 'string' ? node.meta.cover : null
   if (cover) {
-    const img = document.createElement('img')
+    const img = picture(cover)
     img.className = styles.cover ?? ''
-    const own = ownPath(cover)
-    if (own !== null) img.dataset.asset = own
-    else if (/^https:\/\//.test(cover)) img.src = cover
     img.style.objectPosition = `50% ${coverPosition(node.meta)}%`
     img.style.aspectRatio = coverAspect(node.meta) ?? ''
     article.prepend(img)

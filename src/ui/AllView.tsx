@@ -84,8 +84,8 @@ export function AllView({ params }: { params: { owner?: string; name?: string; '
   const data = useSession((s) => s.data)
   const phone = useMedia(PHONE)
   const view = useView()
-  // Phones use the Peek sheet, except Rings, whose own sheet holds the core sample.
-  const panel = phone ? (view === 'rings' ? 'own' : 'float') : PANEL[view]
+  // Phones use the Peek sheet.
+  const panel = phone ? 'float' : PANEL[view]
   const [peekOpen, setPeekOpen] = useState(true)
   const [expanded, setExpanded] = useState(false)
   /** The top bar's place for a full page's tools (Peek's pageTools), after Refresh. */

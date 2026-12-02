@@ -87,12 +87,8 @@ test('a note open as a page keeps only what writing needs', async ({ page, isMob
   const preview = page.getByRole('region', { name: 'Note preview' })
   await expect(preview.getByRole('button', { name: 'Copy path' })).toHaveCount(0)
   await expect(preview.getByText('Note', { exact: true })).toHaveCount(0)
-  await expect(
-    page
-      .locator('main')
-      .getByText(/^\d+ words$/)
-      .last(),
-  ).toBeVisible()
+  // A note's foot has no words or threads count (owner's request).
+  await expect(preview.getByText(/^\d+ (words|threads?)$/)).toHaveCount(0)
 
   // Back in the panel, the views and New note return.
   await page.getByRole('button', { name: 'Back to the map' }).click()
