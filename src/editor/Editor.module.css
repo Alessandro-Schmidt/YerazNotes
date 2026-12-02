@@ -686,6 +686,10 @@
 .editor :global(.cm-diagram .cm-more.cm-expand) {
   right: 6px;
 }
+/* Left of it, the diagram copied as a picture. */
+.editor :global(.cm-diagram .cm-more.cm-copy) {
+  right: 40px;
+}
 .editor :global(.cm-image img) {
   cursor: zoom-in;
 }

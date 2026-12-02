@@ -56,6 +56,7 @@ import { playYouTube, youtubeButtonHtml } from '../read/youtube'
 import { encodePath } from '../ui/paths'
 import {
   beingTyped,
+  copyDiagramButton,
   deletion,
   elements,
   embedSpans,
@@ -746,7 +747,10 @@ class DiagramWidget extends WidgetType {
           expand.title = 'Expand'
           expand.setAttribute('aria-label', 'Expand the diagram')
           expand.removeAttribute('aria-haspopup')
-          box.append(expand)
+          box.append(
+            copyDiagramButton(() => this.source, 'cm-more cm-copy'),
+            expand,
+          )
           view.requestMeasure()
         },
         () => undefined,
@@ -755,7 +759,7 @@ class DiagramWidget extends WidgetType {
   }
   /** A click puts the cursor in the source, which then shows; not one on its expand button. */
   ignoreEvent(event: Event) {
-    return !!(event.target as Element).closest?.('.cm-expand')
+    return !!(event.target as Element).closest?.('.cm-expand, .cm-copy')
   }
 }
 
