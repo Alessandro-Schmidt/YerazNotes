@@ -12,6 +12,12 @@ let clear: (() => void) | null = null
  * them again, and Safari lays the page out before they have a size, one over another).
  */
 export function printLeaf(leaf: HTMLElement, title: string): void {
+  // iOS ignores print() in an app added to the home screen: say so rather than do nothing.
+  if ((navigator as { standalone?: boolean }).standalone) {
+    return window.alert(
+      'Saving a PDF isn’t possible from the home-screen app. Open yeraznotes.com in Safari.',
+    )
+  }
   // A dialog given up on doesn't always say so (iOS): the copy it left would print again,
   // stacked with this one.
   clear?.()
