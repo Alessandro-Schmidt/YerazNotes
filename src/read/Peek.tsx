@@ -218,24 +218,14 @@ export function Peek({
       : ancestors(graph, id)
   const away =
     node.kind === 'root' && tree.folder === undefined ? `https://github.com/${tree.repo}` : null
-  const chips =
-    node.kind === 'root'
-      ? [
-          count(treesOf(graph).length, 'tree'),
-          // Everything is a note (owner's request): a group is counted with them.
-          count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
-          count(graph.stats.threads, 'thread'),
-          `${compactWords(graph.stats.words)} words`,
-        ]
-      : node.kind === 'branch'
-        ? [count(node.children.length, 'note'), `${compactWords(node.total)} words inside`]
-        : [
-            `${node.words.toLocaleString('en-US')} words`,
-            ...(node.children.length
-              ? [count(node.children.length, 'sub-leaf', 'sub-leaves')]
-              : []),
-            count(out.length + into.length, 'thread'),
-          ]
+  // The Family's totals; a note shows none (owner's request).
+  const chips = [
+    count(treesOf(graph).length, 'tree'),
+    // Everything is a note (owner's request): a group is counted with them.
+    count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
+    count(graph.stats.threads, 'thread'),
+    `${compactWords(graph.stats.words)} words`,
+  ]
 
   const { named, where } = threadNames(graph)
   const chipRow = (
@@ -467,8 +457,6 @@ export function Peek({
             <Icon name="arrowRight" />
           </button>
         )}
-        {/* A note's words and threads sit in its foot (owner's request). */}
-        {(node.kind === 'leaf' || node.kind === 'branch') && chipRow}
         <div className={styles.actions}>
           {(node.kind === 'leaf' || node.kind === 'branch') && (
             <>
