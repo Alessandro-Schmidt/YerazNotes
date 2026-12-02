@@ -49,7 +49,8 @@ const settings: { tool: Tool; color: InkColor; picked: InkColor; size: number } 
   tool: 'pen',
   color: 'ink',
   /** Markup's colour: any, from the picker (a drawing keeps the theme's names). */
-  picked: inkHex('ink', 'light') as InkColor,
+  // Lower case, as isPicked and a colour input have it (themes.json writes upper case).
+  picked: inkHex('ink', 'light').toLowerCase() as InkColor,
   size: INK_SIZES[1],
 }
 /** A pen was used on this page: from then on a finger scrolls (palm rejection). */

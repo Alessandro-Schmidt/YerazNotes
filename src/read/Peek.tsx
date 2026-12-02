@@ -195,14 +195,13 @@ export function Peek({
   }
   const node = graph.nodes.get(id)!
   // The repository is the Family; a folder at its top is one of its Trees.
+  // A folder under a project is a note like any other (owner's request: no groups).
   const kind =
     node.kind === 'root'
       ? 'Family'
-      : node.kind === 'leaf'
-        ? 'Note'
-        : node.parent === ROOT
-          ? 'Project'
-          : 'Group'
+      : node.kind === 'branch' && node.parent === ROOT
+        ? 'Project'
+        : 'Note'
   const out = [...(graph.out.get(id) ?? []), ...ghostsFrom(graph, id)]
   const into = graph.in.get(id) ?? []
   // The Family lists its Trees; its README.md is its text, shown above them.
@@ -223,13 +222,13 @@ export function Peek({
     node.kind === 'root'
       ? [
           count(treesOf(graph).length, 'tree'),
-          count(graph.stats.leaves, 'leaf', 'leaves'),
-          count(graph.stats.branches, 'branch', 'branches'),
+          // Everything is a note (owner's request): a group is counted with them.
+          count(graph.stats.leaves + graph.stats.branches - treesOf(graph).length, 'note'),
           count(graph.stats.threads, 'thread'),
           `${compactWords(graph.stats.words)} words`,
         ]
       : node.kind === 'branch'
-        ? [count(node.children.length, 'item'), `${compactWords(node.total)} words inside`]
+        ? [count(node.children.length, 'note'), `${compactWords(node.total)} words inside`]
         : [
             `${node.words.toLocaleString('en-US')} words`,
             ...(node.children.length
@@ -272,7 +271,7 @@ export function Peek({
         />
       )}
       <PeekHead
-        {...{ kind, crumb, away, href, onSelect, expanded, onClose, sheet, kept, onSwap }}
+        {...{ crumb, away, href, onSelect, expanded, onClose, sheet, kept, onSwap }}
         {...{ pageTools }}
         copy={node.kind === 'root' ? undefined : `/${id}${node.kind === 'branch' ? '/' : ''}`}
         markdown={
@@ -383,7 +382,7 @@ export function Peek({
                 <h3 className={controls.eyebrow}>
                   {node.kind === 'root'
                     ? 'Trees'
-                    : node.kind === 'leaf'
+                    : kind === 'Note'
                       ? 'Sub-leaves'
                       : `Inside this ${kind.toLowerCase()}`}
                 </h3>
@@ -414,28 +413,17 @@ export function Peek({
                       {h.title}
                     </button>
                   ))}
-                  {/* A group makes its own groups and notes here, each named in its dialog. */}
+                  {/* A note is all there is to make here, named in its dialog. */}
                   {node.kind === 'branch' && (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.kid}
-                        data-new=""
-                        onClick={() => onAction({ kind: 'new-branch', parent: id })}
-                      >
-                        <Icon name="plus" size={14} />
-                        New group
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.kid}
-                        data-new=""
-                        onClick={() => onAction({ kind: 'new-leaf', parent: id })}
-                      >
-                        <Icon name="plus" size={14} />
-                        New note
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      className={styles.kid}
+                      data-new=""
+                      onClick={() => onAction({ kind: 'new-leaf', parent: id })}
+                    >
+                      <Icon name="plus" size={14} />
+                      New note
+                    </button>
                   )}
                 </div>
               </div>
@@ -592,15 +580,6 @@ export function Peek({
                   >
                     {node.kind === 'leaf' ? 'Add sub-notes…' : 'New notes here…'}
                   </button>
-                  {node.kind === 'branch' && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => onAction({ kind: 'new-branch', parent: id })}
-                    >
-                      New group here
-                    </button>
-                  )}
                   {node.kind === 'leaf' && (
                     <button
                       type="button"
@@ -618,15 +597,6 @@ export function Peek({
                       onClick={() => onAction({ kind: 'move', id })}
                     >
                       Move…
-                    </button>
-                  )}
-                  {(node.kind === 'leaf' || node.kind === 'branch') && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => onAction({ kind: 'convert', id })}
-                    >
-                      {node.kind === 'leaf' ? 'Make it a group…' : 'Make it a note…'}
                     </button>
                   )}
                   {/* On the map without what is under it, still listed here (line 2's `collapsed`). */}
@@ -695,8 +665,21 @@ async function saveAsTemplate(repo: string, graph: Graph, id: string) {
   window.location.hash = `#${templateHref(repo, change.path)}`
 }
 
+const shortcut = isMac ? { undo: '⌘Z', redo: '⇧⌘Z' } : { undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' }
+
+/** Undo or redo in the note's editor, as its keys do; CodeMirror loads with the editor anyway. */
+async function editStep(panel: HTMLElement | null, step: 'undo' | 'redo') {
+  const dom = panel?.querySelector<HTMLElement>('.cm-editor')
+  if (!dom) return
+  const [{ EditorView }, commands] = await Promise.all([
+    import('@codemirror/view'),
+    import('@codemirror/commands'),
+  ])
+  const view = EditorView.findFromDOM(dom)
+  if (view) commands[step](view)
+}
+
 function PeekHead({
-  kind,
   crumb,
   away = null,
   copy,
@@ -713,7 +696,6 @@ function PeekHead({
   sheet,
   pageTools,
 }: {
-  kind: string
   /** The places above, each a link to it; or a line of text, linking `away` when given. */
   crumb: string | GraphNode[]
   away?: string | null
@@ -734,6 +716,7 @@ function PeekHead({
   // finger (upwards reluctantly), and settles back when the swipe is too short and too slow:
   // a quick flick counts whatever its length.
   const start = useRef<{ y: number; at: number } | null>(null)
+  const fine = useMedia('(pointer: fine)')
   const follow = (dy: number) => shift(sheet.current, dy)
   const settle = (dy: number) => {
     shift(sheet.current, 0)
@@ -750,7 +733,7 @@ function PeekHead({
             hint={`${copy}\nClick to copy`}
             get={() => Promise.resolve(copy)}
           />
-          {markdown && <CopyButton tag="Content" label="Copy content" get={markdown} />}
+          {markdown && <CopyButton tag="Text" label="Copy text" get={markdown} />}
         </div>
       ) : (
         <nav className={`${controls.mono} ${styles.crumb}`} aria-label="Breadcrumb">
@@ -774,6 +757,22 @@ function PeekHead({
           )}
         </nav>
       )}
+      {copy &&
+        fine &&
+        // On a computer, Ctrl+Z and its opposite as buttons: this note's editor takes them.
+        (['undo', 'redo'] as const).map((step) => (
+          <button
+            key={step}
+            type="button"
+            className={controls.iconButton}
+            aria-label={step === 'undo' ? 'Undo typing' : 'Redo typing'}
+            title={`${step === 'undo' ? 'Undo' : 'Redo'} (${shortcut[step]})`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => void editStep(sheet.current, step)}
+          >
+            <Icon name={step} size={16} />
+          </button>
+        ))}
       {onSwap && (
         <button
           type="button"
@@ -856,10 +855,7 @@ function PeekHead({
       }}
     >
       <span className={styles.handle} aria-hidden="true" />
-      <div className={styles.head}>
-        <span className={styles.kind}>{kind}</span>
-        {tools}
-      </div>
+      <div className={styles.head}>{tools}</div>
     </div>
   )
 }
@@ -1109,7 +1105,6 @@ function GhostPeek({
       aria-label="Note not written yet"
     >
       <PeekHead
-        kind="Not written yet"
         crumb={ancestors(graph, ghost.id)}
         {...{ href, onSelect, expanded, onClose, sheet, pageTools }}
         onExpand={motion.expand}

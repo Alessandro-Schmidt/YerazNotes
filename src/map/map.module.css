@@ -123,12 +123,9 @@
 .dot {
   stroke-width: 1.4px;
 }
-.node[data-kind='leaf'] .dot {
+/* Everything inside a project is a note (owner's request: no groups). */
+.node .dot {
   fill: var(--node);
-}
-.node[data-kind='branch'] .dot {
-  fill: var(--bg);
-  stroke: var(--tree, var(--accent));
 }
 /* A leaf with an emoji: the emoji on a disc the size of its dot. */
 .node[data-icon] .dot {
@@ -165,12 +162,6 @@
   stroke-width: 4px;
   stroke-linejoin: round;
   pointer-events: none;
-}
-.branchLabel {
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  font-weight: 500;
-  fill: var(--tree, var(--accent));
 }
 
 .core {

@@ -36,7 +36,7 @@ test('the skip link is the first stop, and lands on the main region', async ({ p
 
 test('search', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('button', { name: /Search notes, groups, projects/ }).click()
+  await page.getByRole('button', { name: /Search notes and projects/ }).click()
   const search = page.getByRole('dialog', { name: 'Search' })
   await search.getByRole('combobox').fill('a')
   await expect(search.getByRole('option').first()).toBeVisible()

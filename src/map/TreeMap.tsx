@@ -645,7 +645,7 @@ export function TreeMap({
             </span>
             <span>
               <span className={controls.glyph} data-kind="branch" />
-              Group
+              Project
             </span>
             <span>
               <span className={ui.threadSwatch} />
@@ -874,14 +874,13 @@ const Geometry = memo(function Geometry({
           className={styles.node}
           data-node=""
           data-id={n.id}
-          data-kind={n.kind}
           data-deep={n.depth >= 2 ? '' : undefined}
           data-icon={n.icon || n.image ? '' : undefined}
           data-ghost={graph.ghosts.has(n.id) ? '' : undefined}
           data-folded={n.folded ? '' : undefined}
         >
           <circle className={styles.hit} cx={n.x} cy={n.y} r={n.r + 8} />
-          {((n.kind === 'leaf' && n.hasChildren) || n.folded) && (
+          {(n.hasChildren || n.folded) && (
             <circle className={styles.ring} cx={n.x} cy={n.y} r={n.r + 4} />
           )}
           <circle className={styles.dot} cx={n.x} cy={n.y} r={n.r} />
@@ -892,11 +891,7 @@ const Geometry = memo(function Geometry({
           )}
           {(labels || n.depth < 2) && (
             <text
-              className={
-                n.depth === 1 && n.kind === 'branch'
-                  ? `${styles.label} ${styles.branchLabel}`
-                  : styles.label
-              }
+              className={styles.label}
               x={n.labelX}
               y={n.labelY}
               textAnchor={n.anchor}
