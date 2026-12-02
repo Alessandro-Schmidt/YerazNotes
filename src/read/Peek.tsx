@@ -1,4 +1,4 @@
-﻿// The Peek: the selected node, floating over the map (420 px), or its full page when
+// The Peek: the selected node, floating over the map (420 px), or its full page when
 // expanded (760 px column). On phones it is a bottom sheet. A leaf is editable in all three.
 
 import { isDrawing, showDrawing } from './ink'
@@ -78,7 +78,7 @@ export interface PeekProps {
   created?: boolean
   /** Kept open beside the selection (owner's request: several leaves edited at once). */
   pinned?: boolean
-  /** A kept note's place in the stack: its column's width is its own (`pin0`, `pin1`â€¦). */
+  /** A kept note's place in the stack: its column's width is its own (`pin0`, `pin1`…). */
   slot?: number
   /** Keeps this node open beside whatever is selected next; the head shows the button. */
   onPin?(id: string): void
@@ -119,7 +119,7 @@ export function Peek({
   const [menu, setMenu] = useState(false)
   const menuHost = useRef<HTMLDivElement>(null)
   const menuList = useRef<HTMLDivElement>(null)
-  // The â‹¯ menu: its first item takes the focus; a click elsewhere or Escape closes it.
+  // The ⋯ menu: its first item takes the focus; a click elsewhere or Escape closes it.
   useEffect(() => {
     if (!menu) return
     focusFirst(menuList.current)
@@ -214,7 +214,7 @@ export function Peek({
   const crumb =
     node.kind === 'root'
       ? tree.folder !== undefined
-        ? `This device Â· ${tree.folder}`
+        ? `This device · ${tree.folder}`
         : `github.com/${tree.repo}`
       : ancestors(graph, id)
   const away =
@@ -432,7 +432,7 @@ export function Peek({
 
             {out.length > 0 && (
               <ThreadList
-                title="Threads out Â· mentioned here"
+                title="Threads out · mentioned here"
                 ids={out}
                 prefix="@ "
                 named={named}
@@ -443,7 +443,7 @@ export function Peek({
             )}
             {into.length > 0 && (
               <ThreadList
-                title="Threads in Â· mentioned by"
+                title="Threads in · mentioned by"
                 ids={into}
                 incoming
                 named={named}
@@ -477,7 +477,7 @@ export function Peek({
                 type="button"
                 className={`${controls.ghost} ${styles.square}`}
                 aria-label="New note"
-                title={`New note (${isMac ? 'âŒ˜Y' : 'Ctrl+Y'})`}
+                title={`New note (${isMac ? '⌘Y' : 'Ctrl+Y'})`}
                 aria-keyshortcuts="Control+Y Meta+Y"
                 onClick={() => onAction(newNoteAction(graph, id, false)!)}
               >
@@ -487,7 +487,7 @@ export function Peek({
                 type="button"
                 className={`${controls.ghost} ${styles.square}`}
                 aria-label="New sub-note"
-                title={`New sub-note (${isMac ? 'â‡§âŒ˜Y' : 'Ctrl+Shift+Y'})`}
+                title={`New sub-note (${isMac ? '⇧⌘Y' : 'Ctrl+Shift+Y'})`}
                 aria-keyshortcuts="Control+Shift+Y Meta+Shift+Y"
                 onClick={() => onAction(newNoteAction(graph, id, true)!)}
               >
@@ -579,7 +579,7 @@ export function Peek({
                     role="menuitem"
                     onClick={() => onAction({ kind: 'new-leaf', parent: id, many: true })}
                   >
-                    {node.kind === 'leaf' ? 'Add sub-notesâ€¦' : 'New notes hereâ€¦'}
+                    {node.kind === 'leaf' ? 'Add sub-notes…' : 'New notes here…'}
                   </button>
                   {node.kind === 'leaf' && (
                     <button
@@ -597,7 +597,7 @@ export function Peek({
                       role="menuitem"
                       onClick={() => onAction({ kind: 'move', id })}
                     >
-                      Moveâ€¦
+                      Move…
                     </button>
                   )}
                   {/* On the map without what is under it, still listed here (line 2's `collapsed`). */}
@@ -615,7 +615,7 @@ export function Peek({
                       {node.meta?.collapsed === true ? 'Expand on the map' : 'Collapse on the map'}
                     </button>
                   )}
-                  {/* Off the map with everything under it; Settings â€º Hidden shows it again. */}
+                  {/* Off the map with everything under it; Settings › Hidden shows it again. */}
                   <button
                     type="button"
                     role="menuitem"
@@ -632,7 +632,7 @@ export function Peek({
                     data-danger
                     onClick={() => onAction({ kind: 'delete', id })}
                   >
-                    Deleteâ€¦
+                    Delete…
                   </button>
                 </div>
               )}
@@ -655,7 +655,7 @@ const count = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 /**
- * A template from this leaf's text, in `.yeraz/templates/` (issue #41), then Settings â€º
+ * A template from this leaf's text, in `.yeraz/templates/` (issue #41), then Settings ›
  * Templates with it open: its title is the template's name until changed there.
  */
 async function saveAsTemplate(repo: string, graph: Graph, id: string) {
@@ -666,9 +666,7 @@ async function saveAsTemplate(repo: string, graph: Graph, id: string) {
   window.location.hash = `#${templateHref(repo, change.path)}`
 }
 
-const shortcut = isMac
-  ? { undo: 'âŒ˜Z', redo: 'â‡§âŒ˜Z' }
-  : { undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' }
+const shortcut = isMac ? { undo: '⌘Z', redo: '⇧⌘Z' } : { undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z' }
 
 /** Undo or redo in the note's editor, as its keys do; CodeMirror loads with the editor anyway. */
 async function editStep(panel: HTMLElement | null, step: 'undo' | 'redo') {
@@ -1126,7 +1124,7 @@ function GhostPeek({
             </div>
             <p className={styles.ghostText}>
               {ghost.from.length === 1 ? 'A note links' : `${ghost.from.length} notes link`} here,
-              but this note isnâ€™t written yet. Writing it creates the file the links name.
+              but this note isn’t written yet. Writing it creates the file the links name.
             </p>
             {error && (
               <p className={controls.error} role="alert">
@@ -1143,7 +1141,7 @@ function GhostPeek({
               Write this note
             </button>
             <ThreadList
-              title="Threads in Â· mentioned by"
+              title="Threads in · mentioned by"
               ids={ghost.from}
               incoming
               named={named}
@@ -1307,7 +1305,7 @@ function footnoteJump(event: MouseEvent<HTMLElement>) {
 }
 
 /**
- * The leaf as the read view draws it (ARCHITECTURE.md Â§8), for printing: cover, title and
+ * The leaf as the read view draws it (ARCHITECTURE.md §8), for printing: cover, title and
  * the rendered text, with the Tree's own images loaded.
  */
 async function printable(
@@ -1352,9 +1350,9 @@ async function printable(
     const img = picture(icon)
     const { radius, aspect } = iconShape(node.meta)
     const [x, y] = iconFocus(node.meta)
-    img.alt = ''
     const side = node.meta?.iconPosition
     const align = side === 'center' ? 'center' : side === 'right' ? 'flex-end' : 'flex-start'
+    img.alt = ''
     img.style.cssText = `align-self:${align};height:4.5rem;aspect-ratio:${aspect};border-radius:${radius};object-fit:cover;object-position:${x}% ${y}%`
     title.before(img)
   }
