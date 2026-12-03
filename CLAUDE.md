@@ -40,7 +40,7 @@ Open source: `CONTRIBUTING.md` (setup, rules, pull requests), `SECURITY.md` (pri
   copy and paste) · `src/editor/inkPad.ts` (drawing: pen, highlighter, shapes, eraser, lasso; lazy) · `InkWidget` in `livePreview.ts` · `src/read/ink.ts` (read view)
 - Image viewer (M6): `src/editor/imageViewer.ts` (whole screen, zoom, turn, markup; lazy) · `src/editor/imageEdit.ts` (saving: lossless turns, the marked-up copy) ·
   `src/model/orient.ts` (orientations, EXIF) · `src/model/markup.ts` (names, strokes turned with their picture)
-- `src/editor/` CodeMirror 6 (lazy chunk): `Editor.tsx`, `livePreview.ts` (+ `metaLine.ts`: line 2 hidden, kept whole), `LeafEditor.tsx` (the leaf, edited in the Peek), `mentions.ts`, `insertMenu.ts`, `format.ts` (shortcuts, marks typed over a selection), `toolbar.ts` (touch: a bar above the keyboard), `steady.ts` (touch: the caret stays at eye level), `images.ts`, `emoji.ts`,
+- `src/editor/` CodeMirror 6 (lazy chunk): `Editor.tsx`, `livePreview.ts` (+ `metaLine.ts`: line 2 hidden, kept whole), `LeafEditor.tsx` (the leaf, edited in the Peek), `mentions.ts`, `insertMenu.ts`, `format.ts` (shortcuts, marks typed over a selection), `steady.ts` (touch: the caret stays at eye level), `images.ts`, `emoji.ts`,
   `elements.ts` (an element's ⋯ menu, Markdown shown on request), `tables.ts` (tables as grids; `src/model/table.ts`)
 - `src/map/` `layout.ts` (pure, d3; `seed` for the map's Rearrange, memory only) · `family.ts` (a Family's Trees, placed) · `families.ts` (every Family merged, ids
   `owner/name::path`; drawn by `ui/AllView.tsx` at `#/all`, the default `#/`) · `TreeMap.tsx` · `useZoom.ts`
