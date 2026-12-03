@@ -17,6 +17,8 @@ export interface ShapeNode {
   depth: number
   kind: 'core' | 'branch' | 'leaf'
   label: string
+  /** An image icon (line 2 `icon`), drawn before the label. */
+  image?: string
   /** The Tree it is in (its colour); the core's is null. */
   tree: string | null
 }
@@ -71,6 +73,7 @@ export function layoutShapes(graph: Graph, planted: ReadonlyMap<string, string>)
       depth,
       kind: depth === 0 ? 'core' : n.kind === 'branch' ? 'branch' : 'leaf',
       label: labelOf(n),
+      ...(n.image && { image: n.image }),
       tree,
     })
     const cs = ordered(n)
