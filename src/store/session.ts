@@ -589,7 +589,9 @@ export function createSession(deps: {
 
       async start() {
         const [token, trees, closed] = await Promise.all([
-          tokens.get(),
+          // A keychain that can't be read (Linux without a keyring) is no token: sign in again
+          // rather than a window left blank.
+          tokens.get().catch(() => undefined),
           store.get<TreeRef[]>(KEYS.trees),
           store.get<ClosedFolder[]>(KEYS.closed),
         ])
