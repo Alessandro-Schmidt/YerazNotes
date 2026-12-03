@@ -26,12 +26,14 @@ describe('layoutShapes', () => {
     expect(top.id).toBe(trees.at(-1))
   })
 
-  it('keeps a note icon: the emoji in its label, an image icon beside it', () => {
+  it('draws a note as its icon, image else emoji, the title alone beside it', () => {
     const layout = layoutShapes(graph, new Map())
     for (const n of graph.nodes.values()) {
       const s = layout.byId.get(n.id)!
+      expect(s.label).toBe(n.title)
       if (n.image) expect(s.image).toBe(n.image)
-      else if (n.icon && n.id !== '') expect(s.label.startsWith(n.icon)).toBe(true)
+      else if (n.icon) expect(s.emoji).toBe(n.icon)
+      else expect(s.image ?? s.emoji).toBeUndefined()
     }
   })
 

@@ -37,7 +37,13 @@ export default function Shapes({
       const g = svgEl('g', { style: `--tree: ${treeColor(tree, n.tree)}` }, layer)
       svgEl(
         'circle',
-        { cx: n.x, cy: n.y, r: n.r * 2.2, 'stroke-width': n.r * 0.3, class: styles.halo },
+        {
+          cx: n.x,
+          cy: n.y,
+          r: n.r + n.font * 0.4,
+          'stroke-width': n.font * 0.1,
+          class: styles.halo,
+        },
         g,
       )
       return { x: n.x, y: n.y }
@@ -101,20 +107,25 @@ const Geometry = memo(function Geometry({
           data-kind={n.kind}
           style={color(n.tree)}
         >
-          {n.image && (
+          {n.image ? (
             <image
               data-src={n.image}
-              x={n.x + n.r * 1.6}
-              y={n.y - n.font * 0.5}
-              width={n.font}
-              height={n.font}
+              x={n.x - n.r}
+              y={n.y - n.r}
+              width={n.r * 2}
+              height={n.r * 2}
               preserveAspectRatio="xMidYMid slice"
             />
+          ) : n.emoji ? (
+            <text className={styles.emoji} x={n.x} y={n.y} fontSize={n.r * 1.7}>
+              {n.emoji}
+            </text>
+          ) : (
+            <circle className={styles.dot} cx={n.x} cy={n.y} r={n.r} strokeWidth={n.r * 0.35} />
           )}
-          <circle className={styles.dot} cx={n.x} cy={n.y} r={n.r} strokeWidth={n.r * 0.35} />
           <text
             className={styles.label}
-            x={n.x + n.r * 1.6 + (n.image ? n.font * 1.2 : 0)}
+            x={n.x + n.r + n.font * 0.35}
             y={n.y + n.font * 0.33}
             fontSize={n.font}
           >
