@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, signIn, test, TOKEN, TOKEN2 } from './fixtures'
+import { expect, isPhone, signIn, test, TOKEN, TOKEN2 } from './fixtures'
 import desktop from '../src-tauri/tauri.conf.json' with { type: 'json' }
 
 test.beforeEach(async ({ page }) => {
@@ -9,10 +9,22 @@ test.beforeEach(async ({ page }) => {
 
 test('starts on the welcome screen: the logo, the name, GitHub or a folder', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Yeraz', level: 1 })).toBeVisible()
-  await expect(page.locator('main svg').first()).toBeVisible()
+  // A phone shows the leaf in the top bar only: the card has no room for it.
+  if (!isPhone(page)) await expect(page.locator('main svg').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'GitHub', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Folder', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Connect GitHub' })).toHaveCount(0)
+})
+
+test('on a phone the welcome screen fits without scrolling, signed in or not', async ({ page }) => {
+  test.skip(!isPhone(page), 'A phone only')
+  const fits = () => page.locator('main').evaluate((m) => m.scrollHeight <= m.clientHeight)
+  expect(await fits()).toBe(true)
+  await signIn(page)
+  await page.goto('./#/welcome')
+  await page.getByRole('link', { name: /Back to your notes/ }).waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  expect(await fits()).toBe(true)
 })
 
 test('the welcome screen shows the version and, on request, a newer one to update to', async ({

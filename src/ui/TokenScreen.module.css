@@ -331,3 +331,74 @@
     line-height: 1.45;
   }
 }
+
+/* The welcome screen fits a phone's screen without scrolling (owner's request): the card fills
+   it, without its leaf, the type smaller, each topic's name on its text's line. */
+@media (max-width: 640px) {
+  .main:has(.topics) {
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .card:has(.topics) {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .card:has(.topics) .hero {
+    gap: 4px;
+    padding: 0;
+  }
+  /* The top bar shows the leaf already. */
+  .card:has(.topics) .logo {
+    display: none;
+  }
+  .card:has(.topics) .name {
+    font-size: 22px;
+  }
+  .card:has(.topics) .lead {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .topics {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .topics dt {
+    display: inline;
+  }
+  .topics dt::after {
+    content: ' · ';
+    white-space: pre;
+  }
+  .topics dd {
+    display: inline;
+  }
+  .topics dd::after {
+    content: '';
+    display: block;
+    margin-bottom: 6px;
+  }
+  .card:has(.topics) .ask {
+    margin: 0;
+    font-size: 14px;
+  }
+  .card:has(.topics) .choices {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .card:has(.topics) .choice {
+    padding: 10px 12px;
+    gap: 2px;
+  }
+  .card:has(.topics) .choiceText {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  .card:has(.topics) .fine {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .card:has(.topics) .version {
+    gap: 4px;
+    padding-top: 8px;
+  }
+}
