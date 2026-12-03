@@ -162,6 +162,7 @@ const shown: Record<ViewId, (page: Page) => ReturnType<Page['locator']>> = {
   columns: (p) => p.getByRole('list', { name: /^Inside / }).first(),
   graph: (p) => p.getByRole('img', { name: 'Graph of notes and threads' }),
   atlas: (p) => p.getByRole('img', { name: /^Atlas of/ }),
+  shapes: (p) => p.getByRole('img', { name: /^Shapes of/ }),
 }
 
 for (const view of VIEW_IDS.filter((v) => v !== 'map')) {
