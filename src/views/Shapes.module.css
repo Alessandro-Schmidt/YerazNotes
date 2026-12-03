@@ -23,6 +23,10 @@
   fill: var(--bg);
   stroke: var(--tree, var(--accent));
 }
+.emoji {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
 .label {
   stroke-width: 0.25em;
   fill: var(--text);

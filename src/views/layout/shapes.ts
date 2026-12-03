@@ -17,6 +17,9 @@ export interface ShapeNode {
   depth: number
   kind: 'core' | 'branch' | 'leaf'
   label: string
+  /** The node is drawn as its icon when it has one: an image (line 2 `icon`), else its emoji. */
+  image?: string
+  emoji?: string
   /** The Tree it is in (its colour); the core's is null. */
   tree: string | null
 }
@@ -30,7 +33,6 @@ export interface ShapesLayout {
 }
 
 const f = (v: number) => Math.round(v * 10) / 10
-const labelOf = (n: GraphNode) => (n.icon && !n.image ? `${n.icon} ${n.title}` : n.title)
 
 /** `planted`: when each leaf was planted (any sortable string); a branch takes its oldest leaf's. */
 export function layoutShapes(graph: Graph, planted: ReadonlyMap<string, string>): ShapesLayout {
@@ -66,11 +68,12 @@ export function layoutShapes(graph: Graph, planted: ReadonlyMap<string, string>)
       id: n.id,
       x,
       y,
-      r: font * (n.kind === 'leaf' ? 0.3 : 0.38),
+      r: font * (n.image || n.icon ? 0.75 : n.kind === 'leaf' ? 0.3 : 0.38),
       font,
       depth,
       kind: depth === 0 ? 'core' : n.kind === 'branch' ? 'branch' : 'leaf',
-      label: labelOf(n),
+      label: n.title,
+      ...(n.image ? { image: n.image } : n.icon && { emoji: n.icon }),
       tree,
     })
     const cs = ordered(n)

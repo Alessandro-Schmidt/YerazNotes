@@ -26,6 +26,17 @@ describe('layoutShapes', () => {
     expect(top.id).toBe(trees.at(-1))
   })
 
+  it('draws a note as its icon, image else emoji, the title alone beside it', () => {
+    const layout = layoutShapes(graph, new Map())
+    for (const n of graph.nodes.values()) {
+      const s = layout.byId.get(n.id)!
+      expect(s.label).toBe(n.title)
+      if (n.image) expect(s.image).toBe(n.image)
+      else if (n.icon) expect(s.emoji).toBe(n.icon)
+      else expect(s.image ?? s.emoji).toBeUndefined()
+    }
+  })
+
   it('keeps sibling shapes apart', () => {
     const layout = layoutShapes(graph, new Map())
     const leaves = layout.nodes.filter((n) => n.depth > 0)
