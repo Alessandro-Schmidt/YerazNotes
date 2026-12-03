@@ -1,13 +1,13 @@
-// Ink on touch screens (development-plan.md M5): the pencil on the bar above the keyboard opens
-// a new drawing, and on a device where no pen was used a finger draws.
+// Ink on touch screens (development-plan.md M5): the insert menu (a typed /) opens a new
+// drawing, and on a device where no pen was used a finger draws.
 
 import { expect, signInHere, test } from './fixtures'
 
 const REPO = 'you/engineering'
 
-test.skip(({ isMobile }) => !isMobile, 'The bar above the keyboard is for touch screens')
+test.skip(({ isMobile }) => !isMobile, 'Drawing with a finger is for touch screens')
 
-test('the pencil opens a drawing, and a finger draws in it', async ({ page, fake }) => {
+test('the insert menu opens a drawing, and a finger draws in it', async ({ page, fake }) => {
   await fake.repo(REPO).commit({
     message: 'phone',
     additions: [{ path: 'phone.md', contents: '# Phone\n\nA quick sketch.\n' }],
@@ -15,10 +15,9 @@ test('the pencil opens a drawing, and a finger draws in it', async ({ page, fake
   await page.goto(`./#/tree/${REPO}/phone.md`)
   await signInHere(page)
   await page.locator('.cm-content').getByText('A quick sketch.').tap()
-  await page
-    .getByRole('toolbar', { name: 'Formatting' })
-    .getByRole('button', { name: 'Draw' })
-    .click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' /')
+  await page.getByRole('menuitem', { name: 'Drawing' }).click()
   const svg = page.locator('.cm-ink[data-drawing] .cm-ink-svg')
   await expect(svg).toBeVisible()
   const box = (await svg.boundingBox())!

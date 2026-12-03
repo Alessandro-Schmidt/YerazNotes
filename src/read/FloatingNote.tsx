@@ -44,12 +44,12 @@ function Note({ note }: { note: Floated }) {
     <section className={styles.note} aria-label="Floating note">
       <div className={styles.head} data-grip="">
         <CopyButton
-          tag="Path"
+          icon="folder"
           label="Copy path"
           hint={`${note.path}\nClick to copy`}
           get={() => Promise.resolve(note.path)}
         />
-        <CopyButton tag="Text" label="Copy text" get={content} />
+        <CopyButton icon="copy" label="Copy text" get={content} />
         <button
           type="button"
           className={styles.back}

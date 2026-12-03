@@ -5186,7 +5186,7 @@ dependencies = [
 
 [[package]]
 name = "yeraz"
-version = "0.8.3"
+version = "0.8.4"
 dependencies = [
  "keyring",
  "serde",
