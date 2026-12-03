@@ -11,8 +11,10 @@ fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(SERVICE, ACCOUNT).map_err(|e| e.to_string())
 }
 
+// The keychain commands are async so Tauri runs them off the main thread: on Linux without a
+// keyring, D-Bus takes 25 s to give up, and the window must not freeze meanwhile.
 #[tauri::command]
-fn get_token() -> Result<Option<String>, String> {
+async fn get_token() -> Result<Option<String>, String> {
     match entry()?.get_password() {
         Ok(token) => Ok(Some(token)),
         Err(keyring::Error::NoEntry) => Ok(None),
@@ -21,12 +23,12 @@ fn get_token() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-fn set_token(token: String) -> Result<(), String> {
+async fn set_token(token: String) -> Result<(), String> {
     entry()?.set_password(&token).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn delete_token() -> Result<(), String> {
+async fn delete_token() -> Result<(), String> {
     match entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.to_string()),

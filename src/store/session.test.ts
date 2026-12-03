@@ -50,6 +50,16 @@ describe('session', () => {
     expect(again.getState().trees).toHaveLength(2)
   })
 
+  it('starts signed out when the keychain cannot be read (Linux without a keyring)', async () => {
+    const unreadable = {
+      get: () => Promise.reject(new Error('Platform secure storage failure')),
+      set: () => Promise.resolve(),
+    }
+    const s = createSession({ store: memoryStore(), tokens: unreadable })
+    await s.getState().start()
+    expect(s.getState().phase).toBe('signed-out')
+  })
+
   it('changes the token while signed in, and keeps the session when GitHub refuses one', async () => {
     const store = memoryStore()
     const s = createSession({ store })

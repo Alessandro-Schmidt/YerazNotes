@@ -63,7 +63,7 @@ jobs:
           sudo apt-get install -y xvfb imagemagick
           xvfb-run -a -s '-screen 0 1280x800x24' sh -c '
             src-tauri/target/release/yeraz & pid=$!
-            sleep 15
+            sleep 40 # GTK waits 25 s for a desktop portal the runner can't start
             kill -0 $pid || { echo "Yeraz exited"; exit 1; }
             import -window root screen.png
             kill $pid
