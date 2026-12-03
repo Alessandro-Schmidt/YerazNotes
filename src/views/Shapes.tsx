@@ -1,14 +1,22 @@
 // Shapes: each note's sub-notes on the corners of a regular polygon around it, oldest first,
 // clockwise; labels always level, so the map reads without turning your head.
 
-import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { TreeRef } from '../github/graphql'
 import { Canvas, svgEl } from './Canvas'
 import { plantedIn, treeColor, type ViewProps } from './common'
 import { layoutShapes, type ShapesLayout } from './layout/shapes'
 import styles from './Shapes.module.css'
 
-export default function Shapes({ tree, graph, selected, insets, onSelect, onOpen }: ViewProps) {
+export default function Shapes({
+  tree,
+  graph,
+  selected,
+  insets,
+  onSelect,
+  onOpen,
+  imageUrl,
+}: ViewProps) {
   const [planted, setPlanted] = useState<ReadonlyMap<string, string>>(new Map())
   useEffect(() => {
     let live = true
@@ -49,15 +57,36 @@ export default function Shapes({ tree, graph, selected, insets, onSelect, onOpen
       onSelect={onSelect}
       onOpen={onOpen}
     >
-      <Geometry layout={layout} tree={tree} />
+      <Geometry layout={layout} tree={tree} imageUrl={imageUrl} />
     </Canvas>
   )
 }
 
-const Geometry = memo(function Geometry({ layout, tree }: { layout: ShapesLayout; tree: TreeRef }) {
+const Geometry = memo(function Geometry({
+  layout,
+  tree,
+  imageUrl,
+}: {
+  layout: ShapesLayout
+  tree: TreeRef
+  imageUrl: ViewProps['imageUrl']
+}) {
+  const ref = useRef<SVGGElement>(null)
+  // Image icons' addresses arrive after drawing (private files through the blob cache).
+  useEffect(() => {
+    if (!imageUrl) return
+    let live = true
+    for (const el of ref.current!.querySelectorAll<SVGImageElement>('image[data-src]')) {
+      const id = el.closest('[data-id]')!.getAttribute('data-id')!
+      void imageUrl(id, el.dataset.src!).then((url) => live && url && el.setAttribute('href', url))
+    }
+    return () => {
+      live = false
+    }
+  }, [layout, imageUrl])
   const color = (id: string | null) => ({ '--tree': treeColor(tree, id) }) as CSSProperties
   return (
-    <g className={styles.map}>
+    <g ref={ref} className={styles.map}>
       {layout.shapes.map((s) => (
         <g key={s.id} style={color(s.tree)} strokeWidth={s.width}>
           <path className={styles.spoke} d={s.spokes} />
@@ -72,10 +101,20 @@ const Geometry = memo(function Geometry({ layout, tree }: { layout: ShapesLayout
           data-kind={n.kind}
           style={color(n.tree)}
         >
+          {n.image && (
+            <image
+              data-src={n.image}
+              x={n.x + n.r * 1.6}
+              y={n.y - n.font * 0.5}
+              width={n.font}
+              height={n.font}
+              preserveAspectRatio="xMidYMid slice"
+            />
+          )}
           <circle className={styles.dot} cx={n.x} cy={n.y} r={n.r} strokeWidth={n.r * 0.35} />
           <text
             className={styles.label}
-            x={n.x + n.r * 1.6}
+            x={n.x + n.r * 1.6 + (n.image ? n.font * 1.2 : 0)}
             y={n.y + n.font * 0.33}
             fontSize={n.font}
           >
