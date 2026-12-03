@@ -83,8 +83,10 @@ export function Canvas({
   const zoom = useZoom(stageRef, cameraRef, {
     min,
     max,
-    onScale: ({ percent }) => {
+    onScale: ({ percent, k }) => {
       if (percentRef.current) percentRef.current.textContent = `${percent}%`
+      // For drawings sized on screen, not in the layout (Shapes' labels): no React render.
+      stageRef.current?.style.setProperty('--k', String(k))
     },
   })
 

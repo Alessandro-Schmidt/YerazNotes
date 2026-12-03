@@ -1,5 +1,12 @@
-/* Shapes: polygons of sub-notes. Labels are plain SVG text, never rotated. */
+/* Shapes: polygons of sub-notes. Labels are plain SVG text, never rotated.
+   Everything keeps its layout size until it would pass a size on screen: `--k` is the
+   camera's scale (Canvas writes it, no React render), so closer in, the big levels stop
+   growing and the deeper ones catch up. */
 
+.polygon,
+.spoke {
+  stroke-width: min(var(--w), calc(1.5px / var(--k, 1)));
+}
 .polygon {
   fill: var(--tree, var(--accent));
   fill-opacity: 0.05;
@@ -12,10 +19,17 @@
   stroke: var(--line);
   stroke-opacity: 0.16;
 }
+.node,
+.halo {
+  /* The node's radius, at most 7px on screen; its label starts past it. */
+  --size: min(var(--r), calc(7px / var(--k, 1)));
+}
 .node {
   cursor: pointer;
 }
 .dot {
+  r: var(--size);
+  stroke-width: calc(var(--size) * 0.35);
   fill: var(--node);
 }
 .node[data-kind='branch'] .dot,
@@ -24,10 +38,19 @@
   stroke: var(--tree, var(--accent));
 }
 .emoji {
+  font-size: calc(var(--size) * 1.7);
   text-anchor: middle;
   dominant-baseline: central;
 }
+.image {
+  width: calc(var(--size) * 2);
+  height: calc(var(--size) * 2);
+  transform: translate(calc(var(--size) * -1), calc(var(--size) * -1));
+}
 .label {
+  font-size: min(var(--font), calc(15px / var(--k, 1)));
+  transform: translateX(calc(var(--size) + 0.4em));
+  dominant-baseline: central;
   stroke-width: 0.25em;
   fill: var(--text);
   paint-order: stroke;
@@ -38,6 +61,8 @@
   font-weight: 600;
 }
 .halo {
+  r: calc(var(--size) * 1.9);
+  stroke-width: calc(var(--size) * 0.3);
   fill: none;
   stroke: var(--tree, var(--accent));
 }
