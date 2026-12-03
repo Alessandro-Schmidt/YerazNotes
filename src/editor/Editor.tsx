@@ -21,7 +21,6 @@ import { mentions, type MentionSource } from './mentions'
 import { pasteLink } from './pasteLink'
 import { steadyCaret } from './steady'
 import { arrivals, receive, remote } from './arrivals'
-import { toolbar } from './toolbar'
 import { inkClipboard, inkHost, type InkHost } from './ink'
 
 export interface EditorHandle {
@@ -121,7 +120,6 @@ export default function Editor({
           pasteLink,
           blockDrag,
           formatting,
-          toolbar,
           steadyCaret,
           arrivals,
           assetSource.of(async (path) => (await assetRef.current?.(path)) ?? null),

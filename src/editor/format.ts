@@ -127,8 +127,8 @@ const indentListBy =
     return true
   }
 /** Tab: a list item nests; elsewhere the line indents (a code block). */
-export const indentCommand = indentListBy(1, indentMore)
-export const outdentCommand = indentListBy(-1, indentLess)
+const indentCommand = indentListBy(1, indentMore)
+const outdentCommand = indentListBy(-1, indentLess)
 
 const ITEM = /^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/
 

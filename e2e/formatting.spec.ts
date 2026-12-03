@@ -58,32 +58,19 @@ test('bullets draw as bullets, the dash shown only under the cursor', async ({ p
   await expect(editor).toContainText('- one')
 })
 
-test('on a phone, a bar above the keyboard formats the selection', async ({ page, fake }) => {
-  test.skip(!isPhone(page), 'The bar is for touch screens')
+test('on a phone, writing shows no bar above the keyboard, and the app keeps its height', async ({
+  page,
+}) => {
+  test.skip(!isPhone(page), 'The bar was for touch screens')
   const editor = page.locator('.cm-content')
-  const bar = page.getByRole('toolbar', { name: 'Formatting' })
-  await expect(bar).toHaveCount(0)
   await editor.getByText('Make this word strong.').click()
-  await expect(bar).toBeVisible()
-  // Just above the bottom of what is visible (the keyboard's edge on a real phone).
-  const box = (await bar.boundingBox())!
-  expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height)
-  // No keyboard on screen here: the bar is the page's bottom, its middle left free.
-  await expect(bar).toHaveAttribute('data-docked', '')
-  // The app ends above it, so the bar hides nothing of the note or the app.
-  await expect
-    .poll(() =>
-      page.evaluate(() => document.getElementById('root')!.getBoundingClientRect().bottom),
-    )
-    .toBe(Math.round(box.y))
-  await page.keyboard.press('Home')
-  for (let i = 0; i < 'Make this '.length; i++) await page.keyboard.press('ArrowRight')
-  for (let i = 0; i < 'word'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-  await bar.getByRole('button', { name: 'Bold' }).click()
   await expect(editor).toBeFocused()
-  await bar.getByRole('button', { name: 'To-do' }).click()
-  await page.keyboard.press('ControlOrMeta+s')
-  await expect.poll(() => fake.repo(REPO).read(LEAF)).toContain('- [ ] Make this **word** strong.')
+  // The formatting bar is gone (owner's request: too many bugs came with it).
+  await expect(page.getByRole('toolbar', { name: 'Formatting' })).toHaveCount(0)
+  const bottom = await page.evaluate(
+    () => document.getElementById('root')!.getBoundingClientRect().bottom,
+  )
+  expect(Math.round(bottom)).toBe(page.viewportSize()!.height)
 })
 
 test('a code block hides its fences; its language is picked, and colours its keywords', async ({
@@ -148,19 +135,6 @@ test('Tab nests a list item under the one above, Shift+Tab brings it out', async
   expect(Math.abs(bullet.x - one)).toBeLessThan(2)
   await editor.getByText('two').click()
   await page.keyboard.press('Shift+Tab')
-  await page.keyboard.press('ControlOrMeta+s')
-  await expect.poll(() => fake.repo(REPO).read(LEAF)).toContain('- one\n- two\n')
-})
-
-test('on a phone, the bar indents and outdents a list item', async ({ page, fake }) => {
-  test.skip(!isPhone(page), 'The bar is for touch screens')
-  const editor = page.locator('.cm-content')
-  const bar = page.getByRole('toolbar', { name: 'Formatting' })
-  await editor.getByText('two').click()
-  await bar.getByRole('button', { name: 'Indent' }).click()
-  await page.keyboard.press('ControlOrMeta+s')
-  await expect.poll(() => fake.repo(REPO).read(LEAF)).toContain('- one\n  - two\n')
-  await bar.getByRole('button', { name: 'Outdent' }).click()
   await page.keyboard.press('ControlOrMeta+s')
   await expect.poll(() => fake.repo(REPO).read(LEAF)).toContain('- one\n- two\n')
 })
