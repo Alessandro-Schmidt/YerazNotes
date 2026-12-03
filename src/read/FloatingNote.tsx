@@ -49,7 +49,7 @@ function Note({ note }: { note: Floated }) {
           hint={`${note.path}\nClick to copy`}
           get={() => Promise.resolve(note.path)}
         />
-        <CopyButton icon="copy"label="Copy text" get={content} />
+        <CopyButton icon="copy" label="Copy text" get={content} />
         <button
           type="button"
           className={styles.back}
