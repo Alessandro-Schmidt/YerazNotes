@@ -1,0 +1,39 @@
+/* Shapes: polygons of sub-notes. Labels are plain SVG text, never rotated. */
+
+.polygon {
+  fill: var(--tree, var(--accent));
+  fill-opacity: 0.05;
+  stroke: var(--tree, var(--accent));
+  stroke-opacity: 0.45;
+  stroke-linejoin: round;
+}
+.spoke {
+  fill: none;
+  stroke: var(--line);
+  stroke-opacity: 0.16;
+}
+.node {
+  cursor: pointer;
+}
+.dot {
+  fill: var(--node);
+}
+.node[data-kind='branch'] .dot,
+.node[data-kind='core'] .dot {
+  fill: var(--bg);
+  stroke: var(--tree, var(--accent));
+}
+.label {
+  stroke-width: 0.25em;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-linejoin: round;
+}
+.node[data-kind='core'] .label {
+  font-weight: 600;
+}
+.halo {
+  fill: none;
+  stroke: var(--tree, var(--accent));
+}
