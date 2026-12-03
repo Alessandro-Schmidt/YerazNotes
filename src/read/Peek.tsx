@@ -711,18 +711,23 @@ function PeekHead({
     shift(sheet.current, 0)
     play(sheet.current, [{ transform: dragged(dy) }, {}])
   }
+  // A touch screen's head keeps Copy text and the page button only (owner's request): no
+  // path, no floating, and a swipe down dismisses.
   const tools = (
     <>
       {copy ? (
-        // A note's place is copied, not shown (owner's request): its path, and its Markdown.
+        // A note's place is copied, not shown (owner's request): its path (not on a touch
+        // screen), and its Markdown.
         <div className={styles.copies}>
-          <CopyButton
-            tag="Path"
-            label="Copy path"
-            hint={`${copy}\nClick to copy`}
-            get={() => Promise.resolve(copy)}
-          />
-          {markdown && <CopyButton tag="Text" label="Copy text" get={markdown} />}
+          {fine && (
+            <CopyButton
+              icon="folder"
+              label="Copy path"
+              hint={`${copy}\nClick to copy`}
+              get={() => Promise.resolve(copy)}
+            />
+          )}
+          {markdown && <CopyButton icon="copy" label="Copy text" get={markdown} />}
         </div>
       ) : (
         <nav className={`${controls.mono} ${styles.crumb}`} aria-label="Breadcrumb">
@@ -773,7 +778,7 @@ function PeekHead({
           <Icon name="swap" size={16} />
         </button>
       )}
-      {onFloat && (
+      {onFloat && fine && (
         <button
           type="button"
           className={controls.iconButton}
@@ -804,9 +809,16 @@ function PeekHead({
       >
         <Icon name={expanded ? 'collapse' : 'expand'} />
       </button>
-      <button type="button" className={controls.iconButton} aria-label="Dismiss" onClick={onClose}>
-        <Icon name="close" />
-      </button>
+      {fine && (
+        <button
+          type="button"
+          className={controls.iconButton}
+          aria-label="Dismiss"
+          onClick={onClose}
+        >
+          <Icon name="close" />
+        </button>
+      )}
     </>
   )
   // A full page on a computer has no head (owner's request): the page gets the whole height,

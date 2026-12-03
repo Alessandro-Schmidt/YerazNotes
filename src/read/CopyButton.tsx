@@ -1,22 +1,19 @@
-// Copies a node's path or its Markdown: the copy icon and a word naming which (owner's
-// request: they replace the breadcrumbs). In the Peek's head and on a floating note.
+// Copies a node's path or its Markdown, shown as an icon naming which (owner's request: they
+// replace the breadcrumbs, and icons replaced their words). In the Peek's head and on a floating note.
 
 import { useEffect, useState } from 'react'
 import controls from '../ui/controls.module.css'
-import { Icon } from '../ui/icons'
+import { Icon, type IconName } from '../ui/icons'
 import styles from './CopyButton.module.css'
 
-/**
- * Copies what `get` gives (the node's path, or its Markdown), shown as the copy icon and a tag
- * naming which (owner's request: they replace the breadcrumbs).
- */
+/** Copies what `get` gives (the node's path, or its Markdown); a tick once it is copied. */
 export function CopyButton({
-  tag,
+  icon,
   label,
   hint = label,
   get,
 }: {
-  tag: string
+  icon: IconName
   label: string
   /** What hovering shows: the path itself, for the path's button (owner's request). */
   hint?: string
@@ -31,7 +28,7 @@ export function CopyButton({
   return (
     <button
       type="button"
-      className={`${controls.ghost} ${styles.copy}`}
+      className={`${controls.iconButton} ${styles.copy}`}
       aria-label={copied ? 'Copied' : label}
       title={hint}
       onClick={(e) => {
@@ -46,8 +43,7 @@ export function CopyButton({
           )
       }}
     >
-      <Icon name={copied ? 'check' : 'copy'} size={15} />
-      <span className={styles.copyTag}>{tag}</span>
+      <Icon name={copied ? 'check' : icon} size={16} />
     </button>
   )
 }

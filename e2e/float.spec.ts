@@ -2,10 +2,13 @@
 // the browser has one (Document Picture-in-Picture), else over the app, until put back.
 
 import type { Page } from '@playwright/test'
-import { expect, signInHere, test } from './fixtures'
+import { expect, isPhone, signInHere, test } from './fixtures'
 
 const REPO = 'you/engineering'
 const peek = (page: Page) => page.getByRole('region', { name: /preview$/ })
+
+// A phone's Peek has no Float button (owner's request).
+test.beforeEach(({ page }) => test.skip(isPhone(page), 'No floating on a phone'))
 
 test('a note floats in a window of its own, with its copies, and goes back to Yeraz', async ({
   page,
@@ -22,7 +25,9 @@ test('a note floats in a window of its own, with its copies, and goes back to Ye
   const note = float.getByRole('region', { name: 'Floating note' })
   await expect(note.locator('.cm-content')).toContainText(leaf.title)
   // Only the note: its path and content to copy, and the way back.
-  await expect(note.locator('[data-grip]').getByRole('button')).toHaveText(['Path', 'Text', ''])
+  await expect(note.locator('[data-grip]').getByRole('button')).toHaveCount(3)
+  for (const name of ['Copy path', 'Copy text', 'Put back in Yeraz'])
+    await expect(note.locator('[data-grip]').getByRole('button', { name })).toBeVisible()
   await expect(peek(page)).toHaveCount(0)
 
   await note.getByRole('button', { name: 'Put back in Yeraz' }).click()

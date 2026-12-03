@@ -93,7 +93,7 @@ test("a Tree's core shows that Tree as it is; Fit all trees shows the Family aga
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText(tree.title)
   await expect(panel.getByRole('heading', { name: 'Inside this project' })).toBeVisible()
   await expect.poll(() => scale(page)).toBeGreaterThan(family * 1.2)
-  await panel.getByRole('button', { name: 'Dismiss' }).click()
+  await dismiss(page)
   await page.getByRole('button', { name: 'Fit all projects' }).click()
   await expect.poll(() => scale(page)).toBeLessThan(family * 1.2)
 })
@@ -112,7 +112,7 @@ test('a link to a leaf or a Tree opens on every Tree together', async ({ page, g
     await expect(page.getByRole('status')).toHaveText('Synced to main')
     const opened = await scale(page)
     // On a phone the Peek's sheet covers the map's controls.
-    await peek(page).getByRole('button', { name: 'Dismiss' }).click()
+    await dismiss(page)
     await page.getByRole('button', { name: 'Fit all projects' }).click()
     // No closer than the whole Family (a Tree alone would be well over 1.2×).
     await expect.poll(() => scale(page)).toBeGreaterThan(opened / 1.2)
@@ -205,7 +205,7 @@ test('expands the Peek to a full page, comes back, and dismisses it', async ({ p
   // On a computer a full page's tools are in the top bar; on a phone, in the page's head.
   await page.getByRole('button', { name: 'Back to the map' }).click()
   await expect(panel).not.toHaveAttribute('data-expanded')
-  await panel.getByRole('button', { name: 'Dismiss' }).click()
+  await dismiss(page)
   await expect(panel).toHaveCount(0)
   await expect(page.locator('[data-map]')).toHaveAttribute('data-focus')
 })
@@ -225,10 +225,15 @@ test('the Peek’s head copies the leaf’s path and its Markdown, in place of b
   await expect(peek(page).getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0)
   await expect(peek(page).getByText(leaf.id, { exact: true })).toHaveCount(0)
   await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined)
-  await peek(page).getByRole('button', { name: 'Copy path' }).click()
-  await expect(peek(page).getByRole('button', { name: 'Copied' })).toBeVisible()
-  if (browserName === 'chromium')
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`/${leaf.id}`)
+  // A phone copies the text only (owner's request).
+  if (isPhone(page))
+    await expect(peek(page).getByRole('button', { name: 'Copy path' })).toHaveCount(0)
+  else {
+    await peek(page).getByRole('button', { name: 'Copy path' }).click()
+    await expect(peek(page).getByRole('button', { name: 'Copied' })).toBeVisible()
+    if (browserName === 'chromium')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`/${leaf.id}`)
+  }
   await peek(page).getByRole('button', { name: 'Copy text' }).click()
   if (browserName === 'chromium')
     await expect
@@ -240,6 +245,12 @@ test('the Peek’s head copies the leaf’s path and its Markdown, in place of b
     peek(page).getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link'),
   ).toHaveAttribute('href', 'https://github.com/you/engineering')
 })
+
+/** Closes the Peek: its Dismiss button, or on a phone (which has none) a swipe down. */
+async function dismiss(page: Page) {
+  if (isPhone(page)) await swipe(page, 200)
+  else await peek(page).getByRole('button', { name: 'Dismiss' }).click()
+}
 
 /** A touch swipe on the Peek's handle, `dy` pixels down (negative: up). */
 async function swipe(page: Page, dy: number) {
@@ -370,7 +381,7 @@ test('opening a leaf URL shows its Peek, even after the Peek was dismissed', asy
   const leaf = richLeaf(graph)
   await openTree(page)
   await page.goto(`./#/tree/you/engineering/${leaf.id}`)
-  await peek(page).getByRole('button', { name: 'Dismiss' }).click()
+  await dismiss(page)
   await expect(peek(page)).toHaveCount(0)
   const other = graph.out.get(leaf.id)![0]!
   await page.goto(`./#/tree/you/engineering/${other}`)
