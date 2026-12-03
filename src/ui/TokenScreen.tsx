@@ -136,31 +136,18 @@ function Welcome({ choose }: { choose(step: Step): void }) {
         <Mark className={styles.logo} size={72} />
         <h1 className={styles.name}>Yeraz</h1>
         <p className={styles.lead}>
-          Yeraz is a note-taking app. Your notes are Markdown files you own, and the main screen is
-          a map of how they connect.
+          Notes as Markdown files you own, drawn as a map of how they connect.
         </p>
       </div>
       <dl className={styles.topics}>
         <dt>Your files</dt>
-        <dd>
-          Each note is a Markdown file in a GitHub repository you own, or in a folder on this
-          device. Nothing passes through a server of ours, and the files read well on github.com
-          too.
-        </dd>
+        <dd>In your GitHub repository or a folder on this device. No server of ours in between.</dd>
         <dt>The map</dt>
-        <dd>
-          Each note can hold sub-notes, and a link from one note to another is a thread. The main
-          screen draws them all as one map.
-        </dd>
+        <dd>Notes hold sub-notes; a link between two is a thread.</dd>
         <dt>Writing</dt>
-        <dd>
-          You write Markdown and see the result as you type, with @ mentions, images, code, math and
-          videos.
-        </dd>
+        <dd>Markdown, shown as you type: mentions, images, math, videos.</dd>
         <dt>Saving</dt>
-        <dd>
-          Yeraz keeps your edits on this device as you type and commits them in the background.
-        </dd>
+        <dd>Kept as you type, committed in the background.</dd>
       </dl>
       {empty && (
         <div className={styles.notice} role="status">

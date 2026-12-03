@@ -3,7 +3,7 @@
 // same graph and shares the selection, so switching keeps the selected leaf.
 // Treemap and Rings were removed (owner's decision); a device that saved one gets the map.
 
-export const VIEW_IDS = ['map', 'mind', 'outline', 'columns', 'graph', 'atlas'] as const
+export const VIEW_IDS = ['map', 'mind', 'outline', 'columns', 'graph', 'atlas', 'shapes'] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 export const VIEWS: Record<ViewId, { label: string; note: string }> = {
@@ -13,6 +13,7 @@ export const VIEWS: Record<ViewId, { label: string; note: string }> = {
   columns: { label: 'Columns', note: 'One level per column, the note open beside them' },
   graph: { label: 'Graph', note: 'Notes as a network of threads, each project a hull' },
   atlas: { label: 'Atlas', note: 'Each project an island, each note a peak as high as its words' },
+  shapes: { label: 'Shapes', note: 'Sub-notes on the corners of a polygon, oldest first' },
 }
 
 /**
@@ -27,6 +28,7 @@ export const PANEL: Record<ViewId, 'float' | 'dock' | 'own'> = {
   columns: 'dock',
   graph: 'own',
   atlas: 'float',
+  shapes: 'float',
 }
 
 /** 24-unit stroke icons for the switcher (design/views/generators/common.py, ICONS). */
@@ -39,6 +41,8 @@ export const VIEW_ICONS: Record<ViewId, string> = {
   graph:
     'M6 5.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 7.3l8-1M7.1 9.2l4.8 7M17.3 7.9l-3.6 8.2',
   atlas: 'M2.5 18.5l6-9 3.6 5.2 2.6-3.4 6.8 7.2zM7.2 11.4l1.3 1 1.2-1',
+  shapes:
+    'M12 3.5l8 5.8-3 9.2H7l-3-9.2zM12 3.5V12M20 9.3L12 12M17 18.5L12 12M7 18.5l5-6.5M4 9.3l8 2.7',
 }
 
 /** localStorage key of the device's view. */

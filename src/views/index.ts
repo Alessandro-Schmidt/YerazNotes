@@ -13,6 +13,7 @@ const loaders: Record<Exclude<ViewId, 'map'>, Loader> = {
   columns: () => import('./Columns'),
   graph: () => import('./Graph'),
   atlas: () => import('./Atlas'),
+  shapes: () => import('./Shapes'),
 }
 
 export const VIEW_COMPONENTS = Object.fromEntries(
