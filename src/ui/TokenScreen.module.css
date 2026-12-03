@@ -333,7 +333,7 @@
 }
 
 /* The welcome screen fits a phone's screen without scrolling (owner's request): the card fills
-   it, without its leaf, the type smaller, each topic's name on its text's line. */
+   it, the leaf and the type smaller, each topic's name on its text's line. */
 @media (max-width: 640px) {
   .main:has(.topics) {
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
@@ -346,9 +346,9 @@
     gap: 4px;
     padding: 0;
   }
-  /* The top bar shows the leaf already. */
   .card:has(.topics) .logo {
-    display: none;
+    height: 40px;
+    margin-bottom: 0;
   }
   .card:has(.topics) .name {
     font-size: 22px;
