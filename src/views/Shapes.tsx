@@ -34,18 +34,8 @@ export default function Shapes({
     (layer: SVGGElement, id: string) => {
       const n = layout.byId.get(id)
       if (!n) return null
-      const g = svgEl('g', { style: `--tree: ${treeColor(tree, n.tree)}` }, layer)
-      svgEl(
-        'circle',
-        {
-          cx: n.x,
-          cy: n.y,
-          r: n.r + n.font * 0.4,
-          'stroke-width': n.font * 0.1,
-          class: styles.halo,
-        },
-        g,
-      )
+      const g = svgEl('g', { style: `--tree: ${treeColor(tree, n.tree)}; --r: ${n.r}px` }, layer)
+      svgEl('circle', { cx: n.x, cy: n.y, class: styles.halo }, g)
       return { x: n.x, y: n.y }
     },
     [layout, tree],
@@ -56,8 +46,10 @@ export default function Shapes({
       label={`Shapes of ${graph.nodes.get('')!.title}`}
       bounds={layout.bounds}
       insets={insets}
-      // Polygons of polygons grow fast: the whole Family must still fit.
+      // Polygons of polygons: the whole Family fits, and zooming in goes on down to the
+      // deepest note (each level is a few times smaller than its parent).
       min={0.005}
+      max={1e6}
       selected={selected}
       drawSelection={drawSelection}
       onSelect={onSelect}
@@ -94,7 +86,7 @@ const Geometry = memo(function Geometry({
   return (
     <g ref={ref} className={styles.map}>
       {layout.shapes.map((s) => (
-        <g key={s.id} style={color(s.tree)} strokeWidth={s.width}>
+        <g key={s.id} style={{ ...color(s.tree), '--w': `${s.width}px` } as CSSProperties}>
           <path className={styles.spoke} d={s.spokes} />
           {s.polygon && <path className={styles.polygon} d={s.polygon} />}
         </g>
@@ -105,30 +97,24 @@ const Geometry = memo(function Geometry({
           className={styles.node}
           data-id={n.id}
           data-kind={n.kind}
-          style={color(n.tree)}
+          style={{ ...color(n.tree), '--r': `${n.r}px`, '--font': `${n.font}px` } as CSSProperties}
         >
           {n.image ? (
             <image
+              className={styles.image}
               data-src={n.image}
-              x={n.x - n.r}
-              y={n.y - n.r}
-              width={n.r * 2}
-              height={n.r * 2}
+              x={n.x}
+              y={n.y}
               preserveAspectRatio="xMidYMid slice"
             />
           ) : n.emoji ? (
-            <text className={styles.emoji} x={n.x} y={n.y} fontSize={n.r * 1.7}>
+            <text className={styles.emoji} x={n.x} y={n.y}>
               {n.emoji}
             </text>
           ) : (
-            <circle className={styles.dot} cx={n.x} cy={n.y} r={n.r} strokeWidth={n.r * 0.35} />
+            <circle className={styles.dot} cx={n.x} cy={n.y} />
           )}
-          <text
-            className={styles.label}
-            x={n.x + n.r + n.font * 0.35}
-            y={n.y + n.font * 0.33}
-            fontSize={n.font}
-          >
+          <text className={styles.label} x={n.x} y={n.y}>
             {n.label}
           </text>
         </g>

@@ -46,6 +46,8 @@ const LEGIBLE = 0.6
 export interface ScaleInfo {
   /** Percent of the fitted scale. */
   percent: number
+  /** The camera's scale: screen pixels per layout unit. */
+  k: number
   /** True when leaf labels are hidden. */
   far: boolean
 }
@@ -121,6 +123,7 @@ export function useZoom(
           }
           optionsRef.current.onScale?.({
             percent: Math.round((k / fitted.current) * 100),
+            k,
             far: isFar,
           })
         },
