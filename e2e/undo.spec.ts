@@ -1,8 +1,6 @@
-// Undo and Redo as buttons in a note's tools, on a computer: Ctrl+Z and its opposite.
+// Undo and Redo as buttons in a note's tools: Ctrl+Z and its opposite. A phone has Undo only.
 
-import { expect, signInHere, test } from './fixtures'
-
-test.skip(({ isMobile }) => isMobile, 'The buttons are for computers')
+import { expect, isPhone, signInHere, test } from './fixtures'
 
 test('Undo takes back what was typed, Redo brings it back', async ({ page, fake }) => {
   await fake.repo('you/engineering').commit({
@@ -19,6 +17,13 @@ test('Undo takes back what was typed, Redo brings it back', async ({ page, fake 
 
   await page.getByRole('button', { name: 'Undo typing' }).click()
   await expect(text).not.toContainText('world')
+  if (isPhone(page)) {
+    await expect(page.getByRole('button', { name: 'Redo typing' })).toHaveCount(0)
+    // Synced is the dot alone on a phone: its words are there for screen readers only.
+    const words = page.getByText('Synced to main').last()
+    expect((await words.boundingBox())!.width).toBeLessThanOrEqual(1)
+    return
+  }
   await page.getByRole('button', { name: 'Redo typing' }).click()
   await expect(text).toContainText('Hello world')
 })

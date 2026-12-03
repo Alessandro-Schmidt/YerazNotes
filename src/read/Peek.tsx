@@ -711,8 +711,8 @@ function PeekHead({
     shift(sheet.current, 0)
     play(sheet.current, [{ transform: dragged(dy) }, {}])
   }
-  // A touch screen's head keeps Copy text and the page button only (owner's request): no
-  // path, no floating, and a swipe down dismisses.
+  // A touch screen's head keeps Copy text, Undo and the page button only (owner's request):
+  // no path, no floating, and a swipe down dismisses.
   const tools = (
     <>
       {copy ? (
@@ -752,9 +752,9 @@ function PeekHead({
         </nav>
       )}
       {copy &&
-        fine &&
-        // On a computer, Ctrl+Z and its opposite as buttons: this note's editor takes them.
-        (['undo', 'redo'] as const).map((step) => (
+        // Ctrl+Z and its opposite as buttons: this note's editor takes them. A touch screen
+        // keeps Undo only (owner's request).
+        (fine ? (['undo', 'redo'] as const) : (['undo'] as const)).map((step) => (
           <button
             key={step}
             type="button"

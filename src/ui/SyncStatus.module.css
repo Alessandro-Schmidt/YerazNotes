@@ -30,6 +30,17 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-amber) 25%, transparent);
 }
 
+/* On a phone, all being synced is the dot alone (owner's request); its words stay for screen
+   readers. Any other state still says what it is. */
+@media (max-width: 640px) {
+  .status[data-state='synced'] .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 /* A new state fades in, instead of its words swapping. */
 .text {
   min-width: 0;
