@@ -120,6 +120,21 @@ test('a leaf’s page hides the views; back on the map, a view keeps the leaf se
   expect(decodeURIComponent(page.url()).endsWith(`/${leaf.id}`)).toBe(true)
 })
 
+test('Shapes glides in to a clicked shape, and labels too small to read are not drawn', async ({
+  page,
+}) => {
+  await openOn(page, 'shapes')
+  const percent = async () => parseInt((await page.getByText(/^\d+%$/).textContent())!)
+  await expect(page.getByText('100%')).toBeVisible()
+  const deep = page.locator('[data-b][data-far] [data-id]').first()
+  await expect(deep).toBeAttached()
+  const branch = page.locator('[data-kind="branch"]').first()
+  await branch.click()
+  await expect.poll(percent).toBeGreaterThan(150)
+  await page.getByRole('button', { name: 'Fit to screen' }).click()
+  await expect.poll(percent).toBe(100)
+})
+
 test('Columns opens a column per level down to the selection', async ({ page, graph }) => {
   test.skip(isPhone(page), 'Phones fold the parent columns into spines')
   const leaf = leafOf(graph)

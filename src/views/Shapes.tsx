@@ -1,7 +1,16 @@
 // Shapes: each note's sub-notes on the corners of a regular polygon around it, oldest first,
 // clockwise; labels always level, so the map reads without turning your head.
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
 import type { TreeRef } from '../github/graphql'
 import { Canvas, svgEl } from './Canvas'
 import { plantedIn, treeColor, type ViewProps } from './common'
@@ -36,10 +45,25 @@ export default function Shapes({
       if (!n) return null
       const g = svgEl('g', { style: `--tree: ${treeColor(tree, n.tree)}; --r: ${n.r}px` }, layer)
       svgEl('circle', { cx: n.x, cy: n.y, class: styles.halo }, g)
-      return { x: n.x, y: n.y }
+      // A note with sub-notes: the camera glides in until its shape fills the screen.
+      return { x: n.x, y: n.y, ...(graph.nodes.get(id)?.children.length && { radius: n.b }) }
     },
-    [layout, tree],
+    [layout, tree, graph],
   )
+
+  // Sizes too small to see aren't drawn: each size group shows from a size on screen.
+  const geometry = useRef<SVGGElement>(null)
+  const scale = useRef(1)
+  const onScale = useCallback((k: number) => {
+    scale.current = k
+    for (const g of geometry.current?.querySelectorAll<SVGGElement>('[data-b]') ?? []) {
+      // The largest disc in the group, on screen.
+      const px = 2 ** (Number(g.dataset.b) + 1) * k
+      g.style.display = px < MIN_DISC ? 'none' : ''
+      g.toggleAttribute('data-far', px < MIN_LABEL_DISC)
+    }
+  }, [])
+  useEffect(() => onScale(scale.current), [layout, onScale])
 
   return (
     <Canvas
@@ -52,24 +76,43 @@ export default function Shapes({
       max={1e6}
       selected={selected}
       drawSelection={drawSelection}
+      onScale={onScale}
       onSelect={onSelect}
       onOpen={onOpen}
     >
-      <Geometry layout={layout} tree={tree} imageUrl={imageUrl} />
+      <Geometry ref={geometry} layout={layout} tree={tree} imageUrl={imageUrl} />
     </Canvas>
   )
 }
 
+/** On screen, in px: a shape's disc is drawn from MIN_DISC, its labels from MIN_LABEL_DISC
+ *  (a label is a tenth of its disc: 5 px). */
+const MIN_DISC = 12
+const MIN_LABEL_DISC = 50
+
+/** Groups by size: log2 of the disc. */
+function bySize<T extends { b: number }>(items: T[]) {
+  const groups = new Map<number, T[]>()
+  for (const it of items) {
+    const b = Math.floor(Math.log2(it.b))
+    const group = groups.get(b)
+    if (group) group.push(it)
+    else groups.set(b, [it])
+  }
+  return [...groups]
+}
+
 const Geometry = memo(function Geometry({
+  ref,
   layout,
   tree,
   imageUrl,
 }: {
+  ref: RefObject<SVGGElement | null>
   layout: ShapesLayout
   tree: TreeRef
   imageUrl: ViewProps['imageUrl']
 }) {
-  const ref = useRef<SVGGElement>(null)
   // Image icons' addresses arrive after drawing (private files through the blob cache).
   useEffect(() => {
     if (!imageUrl) return
@@ -81,42 +124,52 @@ const Geometry = memo(function Geometry({
     return () => {
       live = false
     }
-  }, [layout, imageUrl])
+  }, [ref, layout, imageUrl])
   const color = (id: string | null) => ({ '--tree': treeColor(tree, id) }) as CSSProperties
   return (
     <g ref={ref} className={styles.map}>
-      {layout.shapes.map((s) => (
-        <g key={s.id} style={{ ...color(s.tree), '--w': `${s.width}px` } as CSSProperties}>
-          <path className={styles.spoke} d={s.spokes} />
-          {s.polygon && <path className={styles.polygon} d={s.polygon} />}
+      {bySize(layout.shapes).map(([b, shapes]) => (
+        <g key={b} data-b={b}>
+          {shapes.map((s) => (
+            <g key={s.id} style={{ ...color(s.tree), '--w': `${s.width}px` } as CSSProperties}>
+              <path className={styles.spoke} d={s.spokes} />
+              {s.polygon && <path className={styles.polygon} d={s.polygon} />}
+            </g>
+          ))}
         </g>
       ))}
-      {layout.nodes.map((n) => (
-        <g
-          key={n.id}
-          className={styles.node}
-          data-id={n.id}
-          data-kind={n.kind}
-          style={{ ...color(n.tree), '--r': `${n.r}px`, '--font': `${n.font}px` } as CSSProperties}
-        >
-          {n.image ? (
-            <image
-              className={styles.image}
-              data-src={n.image}
-              x={n.x}
-              y={n.y}
-              preserveAspectRatio="xMidYMid slice"
-            />
-          ) : n.emoji ? (
-            <text className={styles.emoji} x={n.x} y={n.y}>
-              {n.emoji}
-            </text>
-          ) : (
-            <circle className={styles.dot} cx={n.x} cy={n.y} />
-          )}
-          <text className={styles.label} x={n.x} y={n.y}>
-            {n.label}
-          </text>
+      {bySize(layout.nodes).map(([b, nodes]) => (
+        <g key={b} data-b={b}>
+          {nodes.map((n) => (
+            <g
+              key={n.id}
+              className={styles.node}
+              data-id={n.id}
+              data-kind={n.kind}
+              style={
+                { ...color(n.tree), '--r': `${n.r}px`, '--font': `${n.font}px` } as CSSProperties
+              }
+            >
+              {n.image ? (
+                <image
+                  className={styles.image}
+                  data-src={n.image}
+                  x={n.x}
+                  y={n.y}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              ) : n.emoji ? (
+                <text className={styles.emoji} x={n.x} y={n.y}>
+                  {n.emoji}
+                </text>
+              ) : (
+                <circle className={styles.dot} cx={n.x} cy={n.y} />
+              )}
+              <text className={styles.label} x={n.x} y={n.y}>
+                {n.label}
+              </text>
+            </g>
+          ))}
         </g>
       ))}
     </g>

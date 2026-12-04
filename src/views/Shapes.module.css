@@ -57,6 +57,10 @@
   stroke: var(--bg);
   stroke-linejoin: round;
 }
+/* Too small to read on screen (Shapes.tsx sets it per size group). */
+[data-far] .label {
+  display: none;
+}
 .node[data-kind='core'] .label {
   font-weight: 600;
 }
