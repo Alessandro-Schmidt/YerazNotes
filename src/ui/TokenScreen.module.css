@@ -279,20 +279,49 @@
 .version {
   position: relative;
 }
+/* A pill, in the accent: the way to who made Yeraz, inviting without competing with the choices. */
 .about {
   position: absolute;
-  top: 14px;
+  top: 9px;
   right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--hair));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  font: inherit;
   font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.about:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--accent);
+}
+.about:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 @media (max-width: 640px) {
   .card:has(.topics) .about {
-    top: 8px;
+    top: 3px;
+    padding: 3px 10px;
     font-size: 11px;
   }
 }
 
-/* The About page: the founders' pictures large, with their names; the contributors' small. */
+/* The About page: each founder on a line, the picture on the left, the name over the role;
+   the contributors' pictures small. */
+.justified {
+  text-align: justify;
+  hyphens: auto;
+}
 .founders,
 .contributors {
   margin: 0;
@@ -302,30 +331,32 @@
   flex-wrap: wrap;
 }
 .founders {
-  gap: 24px;
+  flex-direction: column;
+  gap: 14px;
 }
 .founders li {
-  flex: 1 1 160px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.founders li > div {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
+  gap: 2px;
 }
 .role {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 .founders a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
+}
+.founders a:hover {
+  text-decoration: underline;
 }
 .founders img,
 .contributors img {
@@ -335,8 +366,9 @@
   background: var(--hover);
 }
 .founders img {
-  width: 96px;
-  height: 96px;
+  flex: none;
+  width: 64px;
+  height: 64px;
 }
 .contributors {
   gap: 10px;

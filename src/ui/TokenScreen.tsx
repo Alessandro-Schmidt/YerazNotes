@@ -256,7 +256,8 @@ function AppVersion({ about }: { about(): void }) {
     check.state === 'done' && isNewer(check.latest.version, VERSION) ? check.latest : null
   return (
     <div className={styles.version}>
-      <button type="button" className={`${styles.textButton} ${styles.about}`} onClick={about}>
+      <button type="button" className={styles.about} onClick={about}>
+        <span aria-hidden="true">🍃</span>
         About Yeraz
       </button>
       <p className={styles.fine} role="status">
@@ -320,8 +321,10 @@ function About({ back }: { back(): void }) {
   return (
     <div className={styles.card}>
       <Back onClick={back} />
-      <h1 className={styles.title}>About Yeraz</h1>
-      <p className={styles.lead}>
+      <h1 className={styles.title}>
+        About Yeraz <span aria-hidden="true">🍃</span>
+      </h1>
+      <p className={`${styles.lead} ${styles.justified}`}>
         Yeraz keeps your notes as Markdown files you own, in your GitHub repositories or a folder,
         and draws them as a map: notes hold sub-notes, and a link between two notes is a thread. It
         is open source, with no server of ours between you and your files.
@@ -330,15 +333,15 @@ function About({ back }: { back(): void }) {
       <ul className={styles.founders}>
         {FOUNDERS.map((f) => (
           <li key={f.login}>
-            <a href={`https://github.com/${f.login}`} target="_blank" rel="noreferrer">
-              <img src={`${import.meta.env.BASE_URL}${f.picture}`} alt="" />
-              {f.name}
-            </a>
-            <span className={styles.role}>
-              {f.role}
-              <br />
-              {f.place}
-            </span>
+            <img src={`${import.meta.env.BASE_URL}${f.picture}`} alt="" />
+            <div>
+              <a href={`https://github.com/${f.login}`} target="_blank" rel="noreferrer">
+                {f.name}
+              </a>
+              <span className={styles.role}>
+                {f.role} · {f.place}
+              </span>
+            </div>
           </li>
         ))}
       </ul>
