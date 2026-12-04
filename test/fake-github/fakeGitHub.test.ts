@@ -618,6 +618,28 @@ describe('GET /repos/{owner}/{name}/releases/latest', () => {
   })
 })
 
+describe('GET /repos/{owner}/{name}/contributors', () => {
+  it('answers the contributors, most commits first, without a token', async () => {
+    fake.addContributor('yeraz/app', 'ann', 3)
+    fake.addContributor('yeraz/app', 'dependabot[bot]', 9, 'Bot')
+    fake.addContributor('yeraz/app', 'bo', 5)
+    const res = await request(fake, 'GET', '/repos/yeraz/app/contributors?per_page=100', {
+      token: null,
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    const people = JSON.parse(res.body!) as { login: string; type: string; html_url: string }[]
+    expect(people.map((p) => [p.login, p.type])).toEqual([
+      ['dependabot[bot]', 'Bot'],
+      ['bo', 'User'],
+      ['ann', 'User'],
+    ])
+    expect(people[1]).toMatchObject({ html_url: 'https://github.com/bo' })
+    expect(fake.log.at(-1)!.kind).toBe('contributors')
+    expect((await request(fake, 'GET', '/repos/you/engineering/contributors')).body).toBe('[]')
+  })
+})
+
 describe('faults and protocol', () => {
   it('fails as a network error when offline, and logs the attempt', async () => {
     fake.faults.offline = true
