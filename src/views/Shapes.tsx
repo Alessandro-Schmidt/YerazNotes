@@ -61,6 +61,9 @@ export default function Shapes({
       const px = 2 ** (Number(g.dataset.b) + 1) * k
       g.style.display = px < MIN_DISC ? 'none' : ''
       g.toggleAttribute('data-far', px < MIN_LABEL_DISC)
+      // Far bigger than the screen (its smallest disc): only a faint outline, so zoomed in,
+      // the shapes around don't wash the view in their colour.
+      g.toggleAttribute('data-huge', px / 2 > HUGE_DISC)
     }
   }, [])
   useEffect(() => onScale(scale.current), [layout, onScale])
@@ -86,9 +89,11 @@ export default function Shapes({
 }
 
 /** On screen, in px: a shape's disc is drawn from MIN_DISC, its labels from MIN_LABEL_DISC
- *  (a label is a tenth of its disc: 5 px). */
+ *  (a label is a tenth of its disc: 5 px, drawn at 11 px at least), and from HUGE_DISC it is
+ *  only outlined. */
 const MIN_DISC = 12
 const MIN_LABEL_DISC = 50
+const HUGE_DISC = 1800
 
 /** Groups by size: log2 of the disc. */
 function bySize<T extends { b: number }>(items: T[]) {
