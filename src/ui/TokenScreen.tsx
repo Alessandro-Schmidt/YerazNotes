@@ -334,6 +334,9 @@ function About({ back }: { back(): void }) {
         becomes a thread, and what you study slowly takes shape: a map of everything you have come
         to understand.
       </p>
+      <p className={styles.lead}>
+        <em>Built for the simple desire of building something beautiful.</em>
+      </p>
       <h2 className={styles.ask}>Founders and creators</h2>
       <ul className={styles.founders}>
         {FOUNDERS.map((f) => (
