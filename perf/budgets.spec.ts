@@ -53,6 +53,52 @@ function report(name: string, ms: number, budget: number | null) {
   )
 }
 
+/** Wheel-zooms over the middle of `target` for 3 s, `drift` px a step in and out, and reports
+ *  frame time. Two numbers per frame. Delivered: the time between frames, which on CI's runners
+ *  (no GPU) is mostly software rasterising the SVG, so it is reported only. Work: the main
+ *  thread's own time for the frame, from its start until after style, layout and paint (a
+ *  message posted from requestAnimationFrame runs once those are done). That is what the app's
+ *  code decides, and what the 60 fps budget holds it to. */
+async function wheelFrames(
+  page: Page,
+  target: ReturnType<Page['locator']>,
+  limit: number | null,
+  drift = 0,
+) {
+  const box = (await target.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let i = 0; drift && i < 20; i++) await page.mouse.wheel(0, drift)
+  await page.evaluate(() => {
+    const w = window as unknown as { __frames: number[]; __work: number[] }
+    w.__frames = []
+    w.__work = []
+    const after = new MessageChannel()
+    let start = 0
+    after.port1.onmessage = () => w.__work.push(performance.now() - start)
+    let last = performance.now()
+    const tick = (t: number) => {
+      w.__frames.push(t - last)
+      last = t
+      start = t
+      after.port2.postMessage(0)
+      if (w.__frames.length < 400) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const end = Date.now() + 3000
+  for (let i = 0; Date.now() < end; i++) {
+    await page.mouse.wheel(0, i % 40 < 20 ? -60 : 60)
+    await page.waitForTimeout(16)
+  }
+  const { frames, work } = await page.evaluate(() => {
+    const w = window as unknown as { __frames: number[]; __work: number[] }
+    return { frames: w.__frames.slice(5), work: w.__work.slice(5) }
+  })
+  const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length * 0.95)]!
+  report('frame p95, delivered', p95(frames), null)
+  report('frame p95, main-thread work', p95(work), limit)
+}
+
 /** The app's marks (window.__yerazPerf in test builds). */
 const marks = (page: Page, name: string) =>
   page.evaluate(
@@ -138,42 +184,18 @@ for (const leaves of [1000, 5000]) {
       await signInHere(page)
       await expect(page.getByRole('status')).toHaveText('Synced to main', { timeout: 120_000 })
       await throttle(page)
-      const box = (await page.locator('[data-map]').boundingBox())!
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-      // Two numbers per frame. Delivered: the time between frames, which on CI's runners
-      // (no GPU) is mostly software rasterising the SVG, so it is reported only. Work: the
-      // main thread's own time for the frame, from its start until after style, layout and
-      // paint (a message posted from requestAnimationFrame runs once those are done). That is
-      // what the app's code decides, and what the 60 fps budget holds it to.
-      await page.evaluate(() => {
-        const w = window as unknown as { __frames: number[]; __work: number[] }
-        w.__frames = []
-        w.__work = []
-        const after = new MessageChannel()
-        let start = 0
-        after.port1.onmessage = () => w.__work.push(performance.now() - start)
-        let last = performance.now()
-        const tick = (t: number) => {
-          w.__frames.push(t - last)
-          last = t
-          start = t
-          after.port2.postMessage(0)
-          if (w.__frames.length < 400) requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      })
-      const end = Date.now() + 3000
-      for (let i = 0; Date.now() < end; i++) {
-        await page.mouse.wheel(0, i % 40 < 20 ? -60 : 60)
-        await page.waitForTimeout(16)
-      }
-      const { frames, work } = await page.evaluate(() => {
-        const w = window as unknown as { __frames: number[]; __work: number[] }
-        return { frames: w.__frames.slice(5), work: w.__work.slice(5) }
-      })
-      const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length * 0.95)]!
-      report('frame p95, delivered', p95(frames), null)
-      report('frame p95, main-thread work', p95(work), budget('frame'))
+      await wheelFrames(page, page.locator('[data-map]'), budget('frame'))
+    })
+
+    test('Shapes view: frame time over 3 s of wheel zooming', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('yeraz-view', 'shapes'))
+      await page.goto('./#/tree/you/engineering')
+      await signInHere(page)
+      await expect(page.getByRole('status')).toHaveText('Synced to main', { timeout: 120_000 })
+      await throttle(page)
+      // Zoomed in a few levels first: where the Shapes view's titles resize.
+      const view = page.getByRole('img', { name: /^Shapes of/ })
+      await wheelFrames(page, view, null, -60)
     })
   })
 }
