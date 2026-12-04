@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFakeGitHub } from '../../test/fake-github/fakeGitHub'
-import { isNewer, latestRelease, VERSION, YERAZ_REPO } from './update'
+import { contributors, FOUNDERS, isNewer, latestRelease, VERSION, YERAZ_REPO } from './update'
 import desktop from '../../src-tauri/tauri.conf.json'
 
 const API = 'https://api.github.com'
@@ -53,6 +53,23 @@ describe('latestRelease', () => {
     )
     await expect(
       latestRelease(API, () => Promise.reject(new TypeError('Failed to fetch'))),
+    ).rejects.toThrow(/GitHub/)
+  })
+})
+
+describe('contributors', () => {
+  it("answers Yeraz's contributors besides its founders, without bots or Claude", async () => {
+    const fake = createFakeGitHub()
+    fake.addContributor(YERAZ_REPO, FOUNDERS[0]!.login, 300)
+    fake.addContributor(YERAZ_REPO, 'claude', 90)
+    fake.addContributor(YERAZ_REPO, 'dependabot[bot]', 8, 'Bot')
+    fake.addContributor(YERAZ_REPO, FOUNDERS[1]!.login.toLowerCase(), 8)
+    fake.addContributor(YERAZ_REPO, 'ann', 2)
+    expect(await contributors(API, fakeFetch(fake))).toEqual([
+      { login: 'ann', avatar: expect.any(String), url: 'https://github.com/ann' },
+    ])
+    await expect(
+      contributors(API, () => Promise.reject(new TypeError('Failed to fetch'))),
     ).rejects.toThrow(/GitHub/)
   })
 })

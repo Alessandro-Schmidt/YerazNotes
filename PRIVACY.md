@@ -49,6 +49,9 @@ None of this is a cookie or a tracker, so the app asks for no consent.
   opens: the app asks GitHub's API for the newest release of Yeraz, without your token. GitHub
   sees your IP address. *Update* then reloads the web app; in the desktop app it opens the
   release's page, where you download the installer yourself.
+- **About Yeraz**, only when you open that page: the app asks GitHub's API for Yeraz's
+  contributors, without your token, and loads their pictures from GitHub. GitHub sees your IP
+  address. The founders' pictures come with the app.
 
 The desktop app connects to nothing else: it updates nothing by itself and has no telemetry.
 

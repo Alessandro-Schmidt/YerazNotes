@@ -48,6 +48,27 @@ test('the welcome screen shows the version and, on request, a newer one to updat
   await expect(page.getByRole('button', { name: 'Update to 99.0.0' })).toHaveCount(0)
 })
 
+test('About Yeraz shows its founders, then its other contributors: no bots, not Claude', async ({
+  page,
+  fake,
+}) => {
+  const repo = 'Alessandro-Schmidt/YerazNotes'
+  fake.addContributor(repo, 'Alessandro-Schmidt', 300)
+  fake.addContributor(repo, 'claude', 90)
+  fake.addContributor(repo, 'dependabot[bot]', 8, 'Bot')
+  fake.addContributor(repo, 'ann', 2)
+  await page.getByRole('button', { name: 'About Yeraz' }).click()
+  await expect(page.getByRole('heading', { name: 'About Yeraz', level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Alessandro Schmidt' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Daniel Nowak' })).toBeVisible()
+  await expect(page.getByText('PhD Candidate at Sorbonne Université')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'ann' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /claude|dependabot|Alessandro/ })).toHaveCount(0)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('heading', { name: 'Yeraz', level: 1 })).toBeVisible()
+})
+
 test('starts on the Vanta background', async ({ page }) => {
   await expect(page.locator('header svg').first()).toBeVisible()
   const colours = await page.evaluate(() => ({

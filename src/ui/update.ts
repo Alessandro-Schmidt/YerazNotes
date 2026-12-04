@@ -50,6 +50,54 @@ export async function latestRelease(api = githubApi(), doFetch = fetch): Promise
   return { version: body.tag_name.replace(/^v/, ''), url: body.html_url }
 }
 
+/** Yeraz's founders and creators, first on the About page; their pictures ship with the app. */
+export const FOUNDERS = [
+  {
+    login: 'Alessandro-Schmidt',
+    name: 'Alessandro Schmidt',
+    role: 'Fullstack Software Engineer at Mercio',
+    place: 'Paris, France',
+    picture: 'about/alessandro.jpg',
+  },
+  {
+    login: 'danielnowakassis',
+    name: 'Daniel Nowak',
+    role: 'PhD Candidate at Sorbonne Université',
+    place: 'Paris, France',
+    picture: 'about/daniel.jpg',
+  },
+]
+
+export interface Contributor {
+  login: string
+  avatar: string
+  /** Their GitHub profile. */
+  url: string
+}
+
+/** Everyone else who committed to Yeraz, most commits first: no bots, and not Claude (owner's request). */
+export async function contributors(api = githubApi(), doFetch = fetch): Promise<Contributor[]> {
+  let res: Response
+  try {
+    res = await doFetch(`${api}/repos/${YERAZ_REPO}/contributors?per_page=100`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+  } catch {
+    throw new Error("Couldn't reach GitHub.")
+  }
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}.`)
+  const skip = new Set(['claude', ...FOUNDERS.map((f) => f.login.toLowerCase())])
+  const people = (await res.json()) as {
+    login: string
+    type: string
+    avatar_url: string
+    html_url: string
+  }[]
+  return people
+    .filter((p) => p.type === 'User' && !skip.has(p.login.toLowerCase()))
+    .map((p) => ({ login: p.login, avatar: p.avatar_url, url: p.html_url }))
+}
+
 /**
  * The web app: fetch the new build through the service worker, then reload into it. Edits not
  * committed yet are kept on this device, so they survive the reload.

@@ -19,10 +19,18 @@
   stroke: var(--line);
   stroke-opacity: 0.16;
 }
+/* Far bigger than the screen (Shapes.tsx): no fill, a faint outline. */
+[data-huge] .polygon {
+  fill: none;
+  stroke-opacity: 0.2;
+}
+[data-huge] .spoke {
+  stroke-opacity: 0.07;
+}
 .node,
 .halo {
-  /* The node's radius, at most 7px on screen; its label starts past it. */
-  --size: min(var(--r), calc(7px / var(--k, 1)));
+  /* The node's radius, 4 to 7px on screen; its label starts past it. */
+  --size: clamp(calc(4px / var(--k, 1)), var(--r), calc(7px / var(--k, 1)));
 }
 .node {
   cursor: pointer;
@@ -48,7 +56,8 @@
   transform: translate(calc(var(--size) * -1), calc(var(--size) * -1));
 }
 .label {
-  font-size: min(var(--font), calc(15px / var(--k, 1)));
+  /* Its layout size, but 11 to 15px on screen: readable once shown, never shouting. */
+  font-size: clamp(calc(11px / var(--k, 1)), var(--font), calc(15px / var(--k, 1)));
   transform: translateX(calc(var(--size) + 0.4em));
   dominant-baseline: central;
   stroke-width: 0.25em;
