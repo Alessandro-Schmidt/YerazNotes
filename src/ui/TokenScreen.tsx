@@ -325,9 +325,13 @@ function About({ back }: { back(): void }) {
         About Yeraz <span aria-hidden="true">🍃</span>
       </h1>
       <p className={`${styles.lead} ${styles.justified}`}>
-        Yeraz keeps your notes as Markdown files you own, in your GitHub repositories or a folder,
-        and draws them as a map: notes hold sub-notes, and a link between two notes is a thread. It
-        is open source, with no server of ours between you and your files.
+        Yeraz was born at a desk, between open books, out of a love for studying and for the notes
+        we take along the way. Every idea we learned leaned on another: a definition on a proof, a
+        chapter on one read months before. Our notebooks never showed it.
+      </p>
+      <p className={`${styles.lead} ${styles.justified}`}>
+        So we made one that does. Every note is a leaf, every link a thread, and what you study
+        slowly grows into something you can see: a map of everything you have come to understand.
       </p>
       <h2 className={styles.ask}>Founders and creators</h2>
       <ul className={styles.founders}>
