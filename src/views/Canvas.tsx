@@ -33,8 +33,11 @@ export interface CanvasProps {
   min?: number
   max?: number
   selected: string | null
-  /** Draws the selection into `layer`; returns where it is, to bring it into view. */
-  drawSelection?(layer: SVGGElement, id: string): { x: number; y: number } | null
+  /** Draws the selection into `layer`; returns where it is, to bring it into view, and with
+   *  `radius`, the disc the camera glides in to fill the screen with. */
+  drawSelection?(layer: SVGGElement, id: string): { x: number; y: number; radius?: number } | null
+  /** The camera's scale, in steps of 20 %: for drawings that change with it (no React render). */
+  onScale?(k: number): void
   /** Hover text for a node. */
   tip?(id: string): { title: string; meta: string } | null
   onSelect(id: string | null): void
@@ -63,6 +66,7 @@ export function Canvas({
   max = 4,
   selected,
   drawSelection,
+  onScale,
   tip,
   onSelect,
   onOpen,
@@ -80,13 +84,19 @@ export function Canvas({
   const percentRef = useRef<HTMLSpanElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
   const gridId = useId()
+  // For drawings sized on screen, not in the layout (Shapes' labels). In steps, not every
+  // frame: each change restyles everything drawn with it.
+  const step = useRef(0)
   const zoom = useZoom(stageRef, cameraRef, {
     min,
     max,
     onScale: ({ percent, k }) => {
       if (percentRef.current) percentRef.current.textContent = `${percent}%`
-      // For drawings sized on screen, not in the layout (Shapes' labels): no React render.
-      stageRef.current?.style.setProperty('--k', String(k))
+      const stepped = 1.2 ** Math.round(Math.log(k) / Math.log(1.2))
+      if (stepped === step.current) return
+      step.current = stepped
+      stageRef.current?.style.setProperty('--k', String(stepped))
+      onScale?.(stepped)
     },
   })
 
@@ -125,7 +135,15 @@ export function Canvas({
     const at = drawSelection(layer, selected)
     if (!at) return
     stage.dataset.focus = ''
-    zoom.follow(at.x, at.y, area)
+    if (at.radius === undefined) zoom.follow(at.x, at.y, area)
+    else {
+      const a = fitArea()
+      const room = Math.min(
+        stage.clientWidth - a.left - a.right,
+        stage.clientHeight - a.top - a.bottom,
+      )
+      zoom.centre(at.x, at.y, a, room / (2 * at.radius))
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- area is read through areaKey
   }, [selected, drawSelection, zoom, areaKey])
 

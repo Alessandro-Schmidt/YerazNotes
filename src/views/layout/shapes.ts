@@ -12,6 +12,8 @@ export interface ShapeNode {
   x: number
   y: number
   r: number
+  /** The disc its shape fits in: zoomed to, and hidden when too small to see. */
+  b: number
   /** Label size: deeper shapes are drawn smaller. */
   font: number
   depth: number
@@ -28,7 +30,14 @@ export interface ShapesLayout {
   nodes: ShapeNode[]
   byId: Map<string, ShapeNode>
   /** One per parent: its children's polygon and the spokes to them. */
-  shapes: { id: string; polygon: string; spokes: string; width: number; tree: string | null }[]
+  shapes: {
+    id: string
+    polygon: string
+    spokes: string
+    width: number
+    b: number
+    tree: string | null
+  }[]
   bounds: Box
 }
 
@@ -68,6 +77,7 @@ export function layoutShapes(graph: Graph, planted: ReadonlyMap<string, string>)
       id: n.id,
       x,
       y,
+      b,
       r: font * (n.image || n.icon ? 0.75 : n.kind === 'leaf' ? 0.3 : 0.38),
       font,
       depth,
@@ -92,6 +102,7 @@ export function layoutShapes(graph: Graph, planted: ReadonlyMap<string, string>)
       polygon: cs.length > 1 ? `M${pts.join('L')}${cs.length > 2 ? 'Z' : ''}` : '',
       spokes: pts.map((p) => `M${f(x)},${f(y)}L${p}`).join(''),
       width: font * 0.08,
+      b,
       tree,
     })
     cs.forEach((c, i) => {
