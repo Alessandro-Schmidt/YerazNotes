@@ -275,6 +275,80 @@
   text-decoration: none;
 }
 
+/* About Yeraz: on the version's line, at its end, so the introduction keeps its height. */
+.version {
+  position: relative;
+}
+.about {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .card:has(.topics) .about {
+    top: 8px;
+    font-size: 11px;
+  }
+}
+
+/* The About page: the founders' pictures large, with their names; the contributors' small. */
+.founders,
+.contributors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+}
+.founders {
+  gap: 24px;
+}
+.founders li {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.role {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.founders a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.founders img,
+.contributors img {
+  display: block;
+  border-radius: 50%;
+  border: 1px solid var(--hair);
+  background: var(--hover);
+}
+.founders img {
+  width: 96px;
+  height: 96px;
+}
+.contributors {
+  gap: 10px;
+}
+.contributors img {
+  width: 40px;
+  height: 40px;
+}
+.fine a {
+  color: var(--accent);
+}
+
 .textButton {
   padding: 0;
   border: 0;

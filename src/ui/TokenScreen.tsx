@@ -1,9 +1,9 @@
 // The introduction: the logo and the name, then where the notes live, GitHub or a folder.
 // Signed out it is the whole app, its steps kept here so the address stays (a link followed
-// through sign-in still opens). Signed in, the Yeraz logo opens it at `#/welcome[/github|/folder]`;
+// through sign-in still opens). Signed in, the Yeraz logo opens it at `#/welcome[/github|/folder|/about]`;
 // `#/welcome/token` is the token form again, to replace the token (expired, or for other repositories).
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation } from 'wouter'
 import type { TreeRef } from '../github/graphql'
 import { isFolder } from '../local/folder'
@@ -17,13 +17,23 @@ import { CreateTreeDialog } from './StructureDialogs'
 import styles from './TokenScreen.module.css'
 import { Mark } from './Mark'
 import { TopBar } from './TopBar'
-import { isNewer, latestRelease, reloadIntoUpdate, VERSION, type Release } from './update'
+import {
+  contributors,
+  FOUNDERS,
+  isNewer,
+  latestRelease,
+  reloadIntoUpdate,
+  VERSION,
+  YERAZ_REPO,
+  type Contributor,
+  type Release,
+} from './update'
 
 const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new'
 const TOKENS = 'https://github.com/settings/personal-access-tokens'
 
-type Step = 'welcome' | 'github' | 'folder' | 'token'
-const STEPS: readonly string[] = ['github', 'folder', 'token']
+type Step = 'welcome' | 'github' | 'folder' | 'token' | 'about'
+const STEPS: readonly string[] = ['github', 'folder', 'token', 'about']
 
 /** Signed out: the introduction. */
 export function TokenScreen() {
@@ -88,6 +98,7 @@ function Intro({
             <GitHub onDone={onSignedIn} back={back} />
           ))}
         {step === 'folder' && <Folder back={back} />}
+        {step === 'about' && <About back={back} />}
       </main>
     </div>
   )
@@ -221,13 +232,13 @@ function Welcome({ choose }: { choose(step: Step): void }) {
           </button>
         </p>
       )}
-      <AppVersion />
+      <AppVersion about={() => choose('about')} />
     </div>
   )
 }
 
 /** The version in use, and on request whether a newer one is out, with a way to it (owner's request). */
-function AppVersion() {
+function AppVersion({ about }: { about(): void }) {
   const [check, setCheck] = useState<
     | { state: 'idle' | 'checking' | 'updating' }
     | { state: 'done'; latest: Release }
@@ -245,6 +256,9 @@ function AppVersion() {
     check.state === 'done' && isNewer(check.latest.version, VERSION) ? check.latest : null
   return (
     <div className={styles.version}>
+      <button type="button" className={`${styles.textButton} ${styles.about}`} onClick={about}>
+        About Yeraz
+      </button>
       <p className={styles.fine} role="status">
         Version {VERSION}
         {' · '}
@@ -285,6 +299,79 @@ function AppVersion() {
             Update to {newer.version}
           </button>
         ))}
+    </div>
+  )
+}
+
+/** What Yeraz is, who made it: its founders, then everyone else who wrote it (owner's request). */
+function About({ back }: { back(): void }) {
+  const [people, setPeople] = useState<Contributor[] | string | null>(null)
+  useEffect(() => {
+    let live = true
+    contributors().then(
+      (p) => live && setPeople(p),
+      (e: Error) => live && setPeople(e.message),
+    )
+    return () => {
+      live = false
+    }
+  }, [])
+  const repo = `https://github.com/${YERAZ_REPO}`
+  return (
+    <div className={styles.card}>
+      <Back onClick={back} />
+      <h1 className={styles.title}>About Yeraz</h1>
+      <p className={styles.lead}>
+        Yeraz keeps your notes as Markdown files you own, in your GitHub repositories or a folder,
+        and draws them as a map: notes hold sub-notes, and a link between two notes is a thread. It
+        is open source, with no server of ours between you and your files.
+      </p>
+      <h2 className={styles.ask}>Founders and creators</h2>
+      <ul className={styles.founders}>
+        {FOUNDERS.map((f) => (
+          <li key={f.login}>
+            <a href={`https://github.com/${f.login}`} target="_blank" rel="noreferrer">
+              <img src={`${import.meta.env.BASE_URL}${f.picture}`} alt="" />
+              {f.name}
+            </a>
+            <span className={styles.role}>
+              {f.role}
+              <br />
+              {f.place}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <h2 className={styles.ask}>Contributors</h2>
+      {people === null ? (
+        <p className={styles.fine}>Loading…</p>
+      ) : typeof people === 'string' ? (
+        <p className={styles.fine}>{people}</p>
+      ) : people.length ? (
+        <ul className={styles.contributors}>
+          {people.map((p) => (
+            <li key={p.login}>
+              <a href={p.url} target="_blank" rel="noreferrer" title={p.login}>
+                <img src={p.avatar} alt={p.login} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.fine}>
+          No one else yet.{' '}
+          <a href={`${repo}/blob/develop/CONTRIBUTING.md`} target="_blank" rel="noreferrer">
+            Be the first
+          </a>
+          .
+        </p>
+      )}
+      <p className={styles.fine}>
+        <a href={repo} target="_blank" rel="noreferrer">
+          Yeraz on GitHub
+        </a>{' '}
+        · Version {VERSION}
+      </p>
     </div>
   )
 }

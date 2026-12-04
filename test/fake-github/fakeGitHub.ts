@@ -10,6 +10,7 @@
 //   PUT  /repos/{owner}/{name}/contents/{path}   (one file; the first commit of an empty repository)
 //   PATCH /repos/{o}/{r}                                 rename (name only)
 //   GET  /repos/{o}/{r}/releases/latest                  Yeraz's own newest release (no token)
+//   GET  /repos/{o}/{r}/contributors                     Yeraz's own contributors (no token)
 // plus a request log and fault switches. Error messages copy GitHub's where known;
 // the nightly contract test against real GitHub keeps them honest.
 
@@ -43,6 +44,7 @@ export interface LogEntry {
     | 'rename-repo'
     | 'put-file'
     | 'release'
+    | 'contributors'
     | 'unknown'
   /** GraphQL only. */
   operation?: 'query' | 'mutation'
@@ -117,6 +119,8 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
   const log: LogEntry[] = []
   /** Releases by repository, oldest first; not tied to a FakeRepo (Yeraz's own needn't exist). */
   const releases = new Map<string, { tag: string; draft: boolean; prerelease: boolean }[]>()
+  /** Contributors by repository, as releases are. */
+  const people = new Map<string, { login: string; commits: number; type: 'User' | 'Bot' }[]>()
   const faults: Faults = {
     offline: false,
     serverError: false,
@@ -355,6 +359,33 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
     const list = releases.get(nameWithOwner.toLowerCase()) ?? []
     list.push({ tag, draft, prerelease })
     releases.set(nameWithOwner.toLowerCase(), list)
+  }
+
+  /** Someone who committed to `nameWithOwner`. */
+  function addContributor(
+    nameWithOwner: string,
+    login: string,
+    commits: number,
+    type: 'User' | 'Bot' = 'User',
+  ) {
+    const list = people.get(nameWithOwner.toLowerCase()) ?? []
+    list.push({ login, commits, type })
+    people.set(nameWithOwner.toLowerCase(), list)
+  }
+
+  /** GET /repos/{owner}/{name}/contributors: most commits first. The avatar is drawn here, not fetched. */
+  function contributors(owner: string, name: string): FakeResponse {
+    const list = [...(people.get(key(owner, name)) ?? [])].sort((a, b) => b.commits - a.commits)
+    return json(
+      200,
+      list.map((p) => ({
+        login: p.login,
+        type: p.type,
+        contributions: p.commits,
+        avatar_url: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>`,
+        html_url: `https://github.com/${p.login}`,
+      })),
+    )
   }
 
   /** GET /repos/{owner}/{name}/releases/latest: drafts and pre-releases never count. */
@@ -747,6 +778,7 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
     const repoPath = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)$/)
     const contents = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/(.+)$/)
     const release = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/releases\/latest$/)
+    const contributed = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contributors$/)
     const kind: LogEntry['kind'] =
       method === 'PATCH' && repoPath
         ? 'rename-repo'
@@ -760,11 +792,13 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
                 ? 'blob'
                 : method === 'GET' && release
                   ? 'release'
-                  : method === 'POST' && url.pathname === '/graphql'
-                    ? 'graphql'
-                    : method === 'POST' && url.pathname === '/user/repos'
-                      ? 'create-repo'
-                      : 'unknown'
+                  : method === 'GET' && contributed
+                    ? 'contributors'
+                    : method === 'POST' && url.pathname === '/graphql'
+                      ? 'graphql'
+                      : method === 'POST' && url.pathname === '/user/repos'
+                        ? 'create-repo'
+                        : 'unknown'
     const entry: LogEntry = { method, path: url.pathname + url.search, status: 0, kind, blobs: 0 }
     log.push(entry)
 
@@ -819,6 +853,9 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
     } else if (kind === 'release') {
       const [, owner, name] = release!
       response = latestRelease(owner!, name!)
+    } else if (kind === 'contributors') {
+      const [, owner, name] = contributed!
+      response = contributors(owner!, name!)
     } else if (kind === 'rename-repo') {
       const [, owner, name] = repoPath!
       response = auth
@@ -838,6 +875,7 @@ export function createFakeGitHub(options: { login?: string; tokens?: string[] } 
     faults,
     addRepo,
     addRelease,
+    addContributor,
     repo,
     handle,
     /** Clears the request log, keeping the same array. */
